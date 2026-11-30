@@ -166,16 +166,21 @@ function sprite(p, dpr) {
 
 /* **A CROWDED STATION DRAWS AS A DOT, AND NOTHING ON THE MAP HIDES A STATION ANY MORE.** A count chip
    stood here until 2026-11-18. The dot takes the pin's own fill, so its color still states the kind
-   or the status. `.pin.dot` in `css/chrome.css` draws the zoom-12 size of it for the Help legend.
-   **The dot grows with the zoom**: 5px at zoom 9 and under, 7px at 10 and 11, 9px from 12. Each is
-   the radius here plus the 1px edge. At the state overview 9px dots covered the ground under them.
-   `DOT_HIT` is wider than the dot, because a 9px target is too small for a finger. `DOT_HALF` is half
+   or the status. `.pin.dot` in `css/chrome.css` draws both sizes for the Help legend.
+   **Three mark sizes, and the size follows the crowding on screen, never the zoom level.** A station
+   with no neighbor keeps the full pin. With `MEDIUM_FROM` neighbors it takes the medium dot, and
+   with `SMALL_FROM` the small one. Zooming in moves stations apart in pixels, so each one moves up a
+   size by itself.
+   The sizes are diameters on screen. The medium dot counts its 1px edge. The small dot has no edge
+   and no shadow, because at 5px the ring was most of the mark.
+   `DOT_HIT` is wider than both, because a dot is too small a target for a finger. `DOT_HALF` is half
    the sprite, and it holds the favorite's heart. */
-const dotR = z => (z >= 12 ? 4 : z >= 10 ? 3 : 2);
+const MEDIUM_FROM = 1, SMALL_FROM = 3;     // neighbors within the radius
+const DOT_MEDIUM = 9, DOT_SMALL = 5;       // diameters, px
 const DOT_HIT = 12, DOT_HALF = 12, DOT_FAV = 9;
 const dots = new Map();
-function dotSprite(p, dpr, r) {
-  const key = `${p.c}|${p.off ? 1 : 0}|${p.fav ? 1 : 0}|${r}`;
+function dotSprite(p, dpr, small) {
+  const key = `${p.c}|${p.off ? 1 : 0}|${p.fav ? 1 : 0}|${small ? 1 : 0}`;
   const hit = dots.get(key);
   if (hit) return hit;
   const cv = document.createElement('canvas');
@@ -184,10 +189,12 @@ function dotSprite(p, dpr, r) {
   x.setTransform(dpr, 0, 0, dpr, 0, 0);
   x.translate(DOT_HALF, DOT_HALF);
   if (p.off) x.globalAlpha = 0.6;
-  x.beginPath(); x.arc(0, 0.8, r + 1, 0, 7); x.fillStyle = 'rgba(0, 0, 0, .38)'; x.fill();
+  // A stroke sits half outside its path, so the medium disc is one edge width under its diameter.
+  const r = small ? DOT_SMALL / 2 : (DOT_MEDIUM - W_EDGE) / 2;
+  if (!small) { x.beginPath(); x.arc(0, 0.8, r + 1, 0, 7); x.fillStyle = 'rgba(0, 0, 0, .38)'; x.fill(); }
   x.beginPath(); x.arc(0, 0, r, 0, 7);
   x.fillStyle = token(p.c) || '#4a86e8'; x.fill();
-  x.lineWidth = W_EDGE; x.strokeStyle = token('var(--surface)') || '#fff'; x.stroke();
+  if (!small) { x.lineWidth = W_EDGE; x.strokeStyle = token('var(--surface)') || '#fff'; x.stroke(); }
   // A favorite that gave up its full pin keeps its heart, on the same lower trailing corner.
   const heart = p.fav && glyph('favorite');
   if (heart) drawHeart(x, heart, r + 1, DOT_FAV, token('var(--fav)') || '#cc1f7a');
@@ -195,45 +202,55 @@ function dotSprite(p, dpr, r) {
   return cv;
 }
 
-/* **Pins are placed in order of what they say, and the order is the whole rule.** Red, then amber,
-   then a river forecast to rise, then a favorite, then a quiet station.
-   - A red, amber or rising station always takes its full pin. It never shrinks.
-   - A favorite takes a dot with its heart only where its full pin would cover one of those.
-   - A quiet station takes a dot where its full pin would cover any pin already placed.
-   Two full pins cover each other when their middles are closer than one disc. Every station is drawn
-   as one or the other, so none disappears. From `off` upward no station takes a dot.
+/* **Crowded ground makes a quiet station a dot, and an alert never.** Every station is drawn as one
+   mark or another, so none disappears. From `off` upward every station takes its full pin.
+   - A red, amber or rising station always takes its full pin.
+   - A favorite takes its full pin unless that pin would cover one of those. Then it is a dot with
+     its heart, sized like any other dot here.
+   - A quiet station counts the other stations within `r`, in any state. None leaves the full pin.
+     The count then picks the medium dot or the small one.
    Amber is read off the pin's color, so a river at its alert mark counts, although it is not on the
-   alert list. */
+   alert list.
+   M-R2 made a quiet station a dot only where its pin would cover another, which left most of them
+   full and the overview busy. The grid grouping before M-R2 put each station in the first group in
+   reach, so a close pair could land in two groups. A count of every neighbor cannot do that. */
 const RED = 0, AMBER = 1, RISING = 2, FAV = 3, QUIET = 4;
 const rankOf = p => p.danger || p.c === 'var(--s-danger)' ? RED
   : p.c === 'var(--s-alert)' || p.c === 'var(--s-warning)' || (p.hot && !p.rise) ? AMBER
   : p.rise ? RISING
   : p.fav ? FAV : QUIET;
-const D_COVER = 2 * R_DISC;
+const D_COVER = 2 * R_DISC;      // two full pins cover each other with their middles closer than this
+const within = (a, b, d) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < d * d;
+
+/* How many other points stand within `r` of each point. A grid of side `r`, so only the nine cells
+   round a point can hold a neighbor, and each pair is met once. */
+function neighbors(pts, r) {
+  const cells = new Map(), count = new Array(pts.length).fill(0);
+  pts.forEach((p, i) => {
+    const cx = Math.floor(p.x / r), cy = Math.floor(p.y / r);
+    for (let a = cx - 1; a <= cx + 1; a++)
+      for (let b = cy - 1; b <= cy + 1; b++)
+        for (const j of cells.get(a + ':' + b) || [])
+          if (within(p, pts[j], r)) { count[i]++; count[j]++; }
+    const k = cx + ':' + cy;
+    cells.has(k) ? cells.get(k).push(i) : cells.set(k, [i]);
+  });
+  return count;
+}
 
 /* **It runs in PROJECTED pixels at a whole zoom, never in container pixels.** A container point
-   moves with every pan, so placing on one would change the marks under the reader's finger.
-   `cells` is a grid of side `D_COVER`, so only the nine cells round a pin can hold one it covers. */
-function place(items, project, noDots) {
-  const out = items.map(it => ({ items: [it], rank: rankOf(it.pin), dot: false }));
-  out.sort((a, b) => a.rank - b.rank);
+   moves with every pan, so placing on one would change the marks under the reader's finger. */
+function place(items, project, r, noDots) {
+  const out = items.map(it => ({ items: [it], rank: rankOf(it.pin), dot: false, small: false }));
   if (noDots) return out;
-  const cells = new Map();
-  for (const g of out) {
-    const p = project(g.items[0].marker.getLatLng());
-    const cx = Math.floor(p.x / D_COVER), cy = Math.floor(p.y / D_COVER);
-    if (g.rank >= FAV) {
-      for (let a = cx - 1; a <= cx + 1 && !g.dot; a++)
-        for (let b = cy - 1; b <= cy + 1 && !g.dot; b++)
-          for (const q of cells.get(a + ':' + b) || []) {
-            if (g.rank === FAV && q.rank >= FAV) continue;   // a favorite yields to an alert alone
-            if (Math.hypot(q.x - p.x, q.y - p.y) < D_COVER) { g.dot = true; break; }
-          }
-    }
-    if (g.dot) continue;
-    const k = cx + ':' + cy, made = { x: p.x, y: p.y, rank: g.rank };
-    cells.has(k) ? cells.get(k).push(made) : cells.set(k, [made]);
-  }
+  const pts = out.map(g => project(g.items[0].marker.getLatLng()));
+  const near = neighbors(pts, r);
+  const alerts = pts.filter((p, i) => out[i].rank < FAV);
+  out.forEach((g, i) => {
+    if (g.rank === QUIET) g.dot = near[i] >= MEDIUM_FROM;
+    else if (g.rank === FAV) g.dot = alerts.some(q => within(pts[i], q, D_COVER));
+    g.small = g.dot && near[i] >= SMALL_FROM;
+  });
   return out;
 }
 
@@ -242,7 +259,9 @@ function place(items, project, noDots) {
 const layerOf = g => (g.dot ? (g.rank === FAV ? 1 : 0) : 10 - g.rank);
 
 export const PinLayer = L.Layer.extend({
-  /* `off` is the first zoom that draws no dot. It comes from `map.js`, beside the zoom ceiling. */
+  /* `radius` answers how close two marks stand before they count as crowded at a zoom, and `off` is
+     the first zoom that draws no dot. Both come from `map.js`, so the two numbers that set the zoom
+     ceiling stay in one place. */
   initialize(opts) {
     L.setOptions(this, opts);
     this._items = [];
@@ -261,7 +280,10 @@ export const PinLayer = L.Layer.extend({
       el.style.pointerEvents = 'none';
       map.getPanes().markerPane.appendChild(el);
     }
-    map.on('moveend zoomend resize', this._reset, this);
+    /* `zoomanim` carries the target of an animated zoom. `zoom` fires on every frame of a pinch,
+       which sends no `zoomanim`, and `viewreset` moves the layer origin under the canvas. */
+    map.on('moveend resize', this._later, this);
+    map.on('zoom viewreset', this._follow, this);
     map.on('click', this._click, this);
     map.on('mousemove', this._hover, this);
     if (map.options.zoomAnimation && L.Browser.any3d) map.on('zoomanim', this._anim, this);
@@ -269,7 +291,10 @@ export const PinLayer = L.Layer.extend({
   },
 
   onRemove(map) {
-    map.off('moveend zoomend resize', this._reset, this);
+    map.off('moveend resize', this._later, this);
+    map.off('zoom viewreset', this._follow, this);
+    cancelAnimationFrame(this._queued); this._queued = 0;
+    this._at0 = null;
     map.off('click', this._click, this);
     map.off('mousemove', this._hover, this);
     map.off('zoomanim', this._anim, this);
@@ -292,12 +317,28 @@ export const PinLayer = L.Layer.extend({
   // sprite cache, because every colour in a sprite is a token that moved.
   redraw() { if (this._map) this._reset(); return this; },
 
-  /* Leaflet scales the pane through a zoom, so the canvas rides along under one transform and the
-     real redraw waits for `zoomend`. That is the same contract the vendored heat layer keeps. */
-  _anim(e) {
-    const m = this._map, s = m.getZoomScale(e.zoom);
-    const o = m._latLngToNewLayerPoint(m.getBounds().getNorthWest(), e.zoom, e.center);
-    for (const el of [this._canvas, this._halo]) L.DomUtil.setTransform(el, o, s);
+  /* **The canvas rides the map through a zoom, and the redraw waits for the view to settle.**
+     `_at0` is the ground point and the zoom the picture was drawn for. Any later view is one scale
+     and one offset from that, so the transform is right whenever the last draw was. */
+  _anim(e) { this._ride(e.center, e.zoom); },
+  _follow() { this._ride(this._map.getCenter(), this._map.getZoom()); },
+  _ride(center, zoom) {
+    const m = this._map, at = this._at0;
+    if (!m || !at) return;
+    const scale = m.getZoomScale(zoom, at.zoom);
+    const offset = m._latLngToNewLayerPoint(at.latlng, zoom, center);
+    for (const el of [this._canvas, this._halo]) L.DomUtil.setTransform(el, offset, scale);
+  },
+
+  /* One redraw in the next frame, whatever asked for it. The old picture stays on screen, scaled,
+     until then. It ran twice a zoom before, on `zoomend` and again on `moveend`. A new zoom that is
+     already animating sends its own `moveend`, so this one leaves the canvas alone. */
+  _later() {
+    if (this._queued) return;
+    this._queued = requestAnimationFrame(() => {
+      this._queued = 0;
+      if (this._map && !this._map._animatingZoom) this._reset();
+    });
   },
 
   _reset() {
@@ -309,12 +350,17 @@ export const PinLayer = L.Layer.extend({
        and a sprite drawn for the old one then blits soft. */
     if (dpr !== spriteDpr) { spriteDpr = dpr; resetSprites(); }
     const tl = m.containerPointToLayerPoint([0, 0]);
+    this._at0 = { latlng: m.containerPointToLatLng([0, 0]), zoom: m.getZoom() };
+    const w = Math.round(size.x * dpr), h = Math.round(size.y * dpr);
     for (const el of [this._canvas, this._halo]) {
       L.DomUtil.setTransform(el, tl, 1);
-      el.width = Math.round(size.x * dpr);
-      el.height = Math.round(size.y * dpr);
-      el.style.width = size.x + 'px';
-      el.style.height = size.y + 'px';
+      // Only on a real change: setting a size clears the canvas and reallocates it.
+      if (el.width !== w || el.height !== h) {
+        el.width = w;
+        el.height = h;
+        el.style.width = size.x + 'px';
+        el.style.height = size.y + 'px';
+      }
     }
     this._draw(size, dpr);
   },
@@ -328,10 +374,10 @@ export const PinLayer = L.Layer.extend({
     /* The placement is projected at a whole zoom and cached, so a pan reuses it and only the blit
        runs again. `_zoom` holds the zoom the cache was built at. */
     if (this._zoom !== z) {
-      this._groups = place(this._items, ll => m.project(ll, z), z >= this.options.off);
+      this._groups = place(this._items, ll => m.project(ll, z), this.options.radius(z),
+        z >= this.options.off);
       this._zoom = z;
     }
-    const r = dotR(z);
     const drawn = this._drawn = [];
     const hot = this._hot = [];
     const pad = HALF;
@@ -345,7 +391,7 @@ export const PinLayer = L.Layer.extend({
     for (const [, p, g] of seen) {
       const it = g.items[0];
       if (g.dot) {
-        ctx.drawImage(dotSprite(it.pin, dpr, r), p.x - DOT_HALF, p.y - DOT_HALF, DOT_HALF * 2, DOT_HALF * 2);
+        ctx.drawImage(dotSprite(it.pin, dpr, g.small), p.x - DOT_HALF, p.y - DOT_HALF, DOT_HALF * 2, DOT_HALF * 2);
         drawn.push({ x: p.x, y: p.y, r: DOT_HIT, g });
         continue;
       }

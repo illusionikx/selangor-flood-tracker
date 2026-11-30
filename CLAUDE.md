@@ -777,6 +777,7 @@ order that file holds them. A trap names itself here, and the file states the ev
 - A measure that runs once can run while the box has no size or no font.
 - A swipe cannot be tested with `Input.synthesizeScrollGesture` in headless Chrome.
 - A sticky row cannot leave its header's box, so the header steps out of the layout.
+- A canvas over the map rides a zoom from the view it was drawn for, and redraws after it.
 
 ## Conventions
 
@@ -1410,10 +1411,11 @@ comes one `.sensor` section per sensor, each headed by its glyph and kind. A pla
   key and the heat weight all read it. Do not hand-copy the stops — `table.js` did, and its sort and
   its bar then disagreed.
 - **NO MARK ON THIS MAP HIDES A STATION, SINCE 2026-11-18.** The count chip is deleted. A quiet
-  station on crowded ground draws as a dot in its pin's own color: 5px up to zoom 9, 7px at 10 and
-  11, and 9px from 12. Pins are placed red, amber, rising, favorite, then quiet. A red, amber or
-  rising station always keeps its full pin. A favorite becomes a dot with its heart only where its
-  pin would cover one of those. Zoom 15 draws no dot. See "Crowded stations
+  station on crowded ground draws as a dot in its pin's own color. The size follows the crowding on
+  screen and never the zoom level. With 1 or 2 other stations within `CLUSTER_R` it is a 9px dot, and
+  with 3 or more a 5px dot with no edge. `CLUSTER_R` is 24px, and 18px from zoom 13. A red, amber or
+  rising station always keeps its full pin, and red paints over amber. A favorite becomes a dot with
+  its heart only where its pin would cover one of those. Zoom 15 draws no dot. See "Crowded stations
   draw as dots" in `docs/FEATURES.md`.
 - **The station pins and the dots are painted on ONE canvas, by `js/pins.js`.** Every pin
   was a `divIcon` until 2026-09-03, and Leaflet.markercluster grouped them. Measured over one

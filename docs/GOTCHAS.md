@@ -1694,9 +1694,12 @@ clicks whatever you do with them. So the third of any fast burst is a triple-cli
   bucket is the *lead* sensor's kind. Sites are built **after** filtering, so a hidden layer can
   never take a whole mast off the map. That is why layer chips call `render()`, not `syncCluster()`.
 - **A crowded station is a dot, and a dot must never carry an alert.** `rankOf()` in `js/pins.js`
-  places pins red, amber, rising, favorite, then quiet. The first three always keep the full pin. A
+  ranks stations red, amber, rising, favorite and quiet. The first three always keep the full pin. A
   new alert state that `rankOf()` does not name ranks as quiet and can shrink to a dot with no halo.
-- **The dots depend on who else is on the map.** The grouping reads only the marks the canvas draws.
+  **The size of a dot is a count of neighbors within `CLUSTER_R`, and never the zoom level.**
+  `MEDIUM_FROM`, `SMALL_FROM`, `DOT_MEDIUM` and `DOT_SMALL` hold the thresholds and the sizes. M-R2
+  made a dot only where two pins overlapped, and the overview grew busy.
+- **The dots depend on who else is on the map.** The crowding test reads only the marks the canvas draws.
   Selecting a station takes it off the canvas, so a neighbor that had only that station nearby
   returns to a full pin. A kind switched off has the same effect.
 - **Offline gauges are frozen on old flood readings** (3.55m from April). So they are *not sampled
@@ -4122,3 +4125,10 @@ and `--muted` flip with the theme while the picture behind them does not. White 
 - **A sticky row cannot leave its header's box, so the header steps out of the layout.** The station
   card's app bar collapses below 600px through `display: contents` on `#sideHead`. `#side` is the
   scroller there, and a check must measure the two rows and not the header box.
+- **A canvas over the map rides a zoom from the view it was drawn for, and redraws after it.** It
+  keeps `_at0`, the ground point and zoom of its last draw. It takes its transform on `zoomanim`, on
+  `zoom` and on `viewreset`. A pinch fires no `zoomanim`, so a canvas without the `zoom` handler stays
+  still while the tiles scale. The redraw runs once, on `moveend`, a frame later. `zoomend` and
+  `moveend` both fire for one zoom, so a handler on each draws twice. `SoftHeat` sets
+  `transform-origin: 0 0`, because the vendored canvas scales about its middle.
+

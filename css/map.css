@@ -816,3 +816,8 @@ details.sensor[open] > summary .chev { transform: rotate(180deg); }
    container, and the pan limit stops them there.
    `map-limits-test.html` asserts the absence of the path, the pane and the sprite. A half-finished
    revert draws a shaded ring with no stripes in it, and nothing errors. */
+
+/* **The two canvases over the map take their own compositor layer.** They scale on every frame of a
+   zoom, and a pinch moves them for as long as the fingers move. Without this the browser can paint
+   them again at each step, and the heat canvas is a software canvas. */
+.pincanvas, .leaflet-heatmap-layer { will-change: transform; }
