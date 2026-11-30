@@ -17,8 +17,24 @@ requestAnimationFrame(() => document.body.classList.add('ready')); // no drawer 
    URL rather than passing a bare 'sw.js', so it is the root worker on both hosts — the file sits
    beside index.html, one level up from here. Failures are ignored on purpose: no worker means no
    install button and nothing else, so there is nothing to tell anyone about. */
-if ('serviceWorker' in navigator)
-  navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {});
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker;
+  /* **A new worker that takes control reloads the page once, so a home-screen app that stays open
+     picks up a deploy.** A page with no worker at load gets its first one without a reload. The
+     router brings the open view back from the path. */
+  let controlled = !!sw.controller, reloading = false;
+  sw.addEventListener('controllerchange', () => {
+    if (controlled && !reloading) { reloading = true; location.reload(); }
+    controlled = true;
+  });
+  sw.register(new URL('../sw.js', import.meta.url)).then(reg => {
+    // An app that stays open never navigates, so the browser never looks for a new worker. Ask on
+    // each return to the app.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) reg.update().catch(() => {});
+    });
+  }).catch(() => {});
+}
 
 findMe(false);   // locate on landing for the proximity sort, but leave the view where they left it
 

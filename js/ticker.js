@@ -110,6 +110,7 @@ export function ticker() {
      centred, grey and perfectly still. Stillness is the message: the strip moves when, and only
      when, there is something to report. A warning counts as something to report too. */
   if (!hot.length && !banners.length) {
+    belt = null;
     box.classList.add('quiet');
     run.style.removeProperty('--dur');
     run.innerHTML = `<span class="tk-i tk-none"><i class="i i-check_circle"></i>No alerts</span>`;
@@ -223,22 +224,53 @@ export function ticker() {
 
   const set = items.map((tile, i) => i % ADVISE_EVERY === 0 ? advise + tile : tile).join('') + brand;
   run.style.removeProperty('--dur');
-  run.innerHTML = set;
-  const one = run.scrollWidth;
+  run.innerHTML = set;   // one copy first, so the strip has words even where nothing can be measured
   // items.length, not hot.length: a banner with no hot station still fills the strip and needs
   // a real pace. hot.length alone divides by zero on a banner-only poll.
-  // The `+ 1` is the brand tile. MIN_TILES counts what is on the belt, and the brand is on it.
-  const reps = Math.max(
-    one > 0 ? Math.ceil(box.clientWidth / one) : 2,
-    Math.ceil(MIN_TILES / (items.length + 1)),
-  );
-
-  run.innerHTML = set.repeat(reps * 2);
-  // Floored: measured before the webfont lands, `scrollWidth` can come back tiny, and a near-zero
-  // duration is a strip that flickers rather than scrolls. The next poll re-measures anyway.
-  run.style.setProperty('--dur',
-    `${Math.max(8, Math.round(one * reps / (byDistrict ? paceDistricts : pace)(items.length)))}s`);
+  belt = { set, copies: 1, items: items.length,
+           speed: (byDistrict ? paceDistricts : pace)(items.length) };
+  fit();
 }
+
+/* **The measure is its own step, and it runs again whenever the numbers can change.** It ran once per
+   poll. A phone launches the app before the webfont lands, and returns it from the background with
+   the strip at no size, so the strip stood empty until the next poll. It reads the width of one copy
+   off what is drawn, and it rewrites the strip only when the number of copies changes. So a call
+   that changes nothing does not restart the loop. */
+let belt = null;   // null on the quiet strip, which does not loop
+function fit() {
+  if (!belt) return;
+  const box = el('ticker');
+  const run = box.querySelector('.tk-run');
+  const one = run.scrollWidth / belt.copies;
+  if (!box.clientWidth || !one) return;   // not drawn. The observer below calls again when it is.
+  // The `+ 1` is the brand tile. MIN_TILES counts what is on the belt, and the brand is on it.
+  const reps = Math.max(Math.ceil(box.clientWidth / one), Math.ceil(MIN_TILES / (belt.items + 1)));
+  if (reps * 2 !== belt.copies) {
+    belt.copies = reps * 2;
+    run.innerHTML = belt.set.repeat(belt.copies);
+  }
+  // Floored: a near-zero duration is a strip that flickers rather than scrolls.
+  const dur = `${Math.max(8, Math.round(one * reps / belt.speed))}s`;
+  if (run.style.getPropertyValue('--dur') !== dur) run.style.setProperty('--dur', dur);
+}
+
+/* A return from the background can leave the animated strip blank in iOS, with the words still in the
+   page. So the animation starts again after the measure. */
+function wake() {
+  if (document.hidden) return;
+  fit();
+  const run = el('ticker').querySelector('.tk-run');
+  run.style.animation = 'none';
+  void run.offsetWidth;
+  run.style.animation = '';
+}
+
+document.fonts.ready.then(fit);
+document.fonts.addEventListener('loadingdone', fit);   // a face first used by the strip loads late
+new ResizeObserver(fit).observe(el('ticker'));
+document.addEventListener('visibilitychange', wake);
+addEventListener('pageshow', wake);
 
 // Delegated once: the strip is rebuilt on every poll and holds several copies of every station, so
 // per-item listeners would be rebound in bulk for the life of the page.

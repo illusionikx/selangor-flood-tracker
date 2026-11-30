@@ -101,6 +101,9 @@ el('themeList').onchange = e => {
    reports the shade. Registration order runs the paint first, because this module imports that one,
    so the glyph is read off a root element already carrying the new value. */
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeBtn);
+// The two returns js/map.js also reads, for an iOS app that missed the event. Its listeners run first.
+document.addEventListener('visibilitychange', syncThemeBtn);
+addEventListener('pageshow', syncThemeBtn);
 
 // --- about and help dialogs ----------------------------------------------------------------------
 // <dialog> handles the backdrop, Esc and focus; the only wiring needed is opening it and treating a
@@ -612,7 +615,8 @@ const openTable = async () => {
   /* railSync() reads which dialog is open, so it must run after showModal() opens this one.
      Nothing else needs to race it any more. Whichever writer runs last reads the same live DOM. */
   railSync();
-  el('dataFind').focus();
+  // Not below 600px: focus opens the phone keyboard over half the table the reader asked to see.
+  if (matchMedia('(min-width: 601px)').matches) el('dataFind').focus();
   try {
     await lazy(() => withTable(m => m.dataTable()), dataBox);
   } catch {

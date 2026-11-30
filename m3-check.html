@@ -503,8 +503,15 @@ async function phone() {
      read that as a fault. */
   const phoneBar = d.querySelector('header'), phoneMap = d.getElementById('map');
   is(cs(phoneBar).display !== 'none', true, 'phone: the app bar draws above the map');
-  is(Math.round(r(phoneBar).height),
-     parseFloat(cs(d.documentElement).getPropertyValue('--hdr')), 'phone: --hdr tall');
+  /* `--hdr` is a `calc()` over the top safe area, so `parseFloat` cannot read it. The inset is 0
+     here. */
+  is(Math.round(r(phoneBar).height), 64, 'phone: --hdr tall, with no safe-area inset');
+  for (const id of ['navMore', 'navTheme']) {
+    const b = r(d.getElementById(id));
+    is([Math.round(b.width), Math.round(b.height)].join(','), '48,48', 'phone: ' + id + ' is a 48px target');
+  }
+  const markHit = getComputedStyle(d.querySelector('header #brand .mark'), '::after');
+  is(markHit.top, '-12px', 'phone: the brand mark takes a 48px tap area past its 24px box');
   is([Math.round(r(phoneBar).top), Math.round(r(phoneBar).left),
       Math.round(VW - r(phoneBar).right)].join(','), '0,0,0',
      'phone: spanning the window from its very top');
@@ -2989,6 +2996,43 @@ async function safeArea() {
      'the table reads the bottom safe area');
 }
 
+/* **The phone targets of M-R1.** The 360px frame is narrower than 601px, so the player takes its
+   footer shape and the page takes the phone rules. `env()` reads 0 here, so the top inset is checked
+   as a declaration, the way `safeArea()` checks the bottom one. */
+async function mobileTargets() {
+  const { d, cs, r, settle } = await ready('phone');
+  say('--- phone targets and safe areas ------------------------------------------');
+  settle();
+  const css = ['base', 'chrome'].flatMap(n => sheetRules(d, n)).map(x => x.cssText).join('\n');
+  is(/--hdr:[^;]*safe-area-inset-top/.test(css), true, 'the app bar height holds the top safe area');
+  is(/#pane :is\(#side, #findpane\)[^}]*safe-area-inset-top/.test(css), true,
+     'the pane occupants start under the top safe area');
+  is(/#dataBox, #camBox, \.docbox[^{]*\{[^}]*safe-area-inset-top/.test(css), true,
+     'the full-screen dialogs pad by the top safe area');
+  is(/#lightbox \{[^}]*safe-area-inset-top/.test(css), true, 'and the lightbox stays inside it');
+
+  const box = d.getElementById('lightbox'), tl = d.getElementById('tl');
+  const was = tl.hidden;
+  tl.hidden = false;
+  box.showModal();
+  const btns = [...tl.querySelectorAll('.tlleft button')];
+  is(btns.length, 6, 'six player buttons');
+  is(btns.every(b => Math.round(r(b).width) === 48 && Math.round(r(b).height) === 48), true,
+     'every one is a 48px box');
+  is(box.scrollWidth <= box.clientWidth, true, 'the player does not scroll sideways at 360px');
+  is(cs(box).touchAction, 'manipulation', 'a double tap on the player does not zoom');
+  is(Math.round(r(d.getElementById('tlscrub')).height), 44, 'the scrubber is 44px to the touch');
+  box.close();
+  tl.hidden = was;
+
+  const data = d.getElementById('dataBox');
+  d.getElementById('navTable').click();
+  is(data.open, true, 'the table opens from the navigation bar');
+  is(d.activeElement === d.getElementById('dataFind'), false,
+     'and the filter field takes no focus, so no keyboard opens');
+  data.close();
+}
+
 /* **M3's search bar**, and every number is
    https://github.com/bczak/m3you/blob/development/src/components/Search/search.css — a 56dp
    container at a full corner on `surface-container-high`, a 24dp leading glyph 16dp in, and
@@ -3441,6 +3485,7 @@ async function warnBody() {
       await panelInset('phone', 'phone');
       await panelInset('desk', 'desktop');
       await safeArea();
+      await mobileTargets();
       /* `searchBar()` calls `settle()` on the shared frame too. It runs after
          `panelInset()`, for the same reason `panelInset()` runs after `bands()`.
          Nothing here reads motion. The ordering rule belongs to the frame,
