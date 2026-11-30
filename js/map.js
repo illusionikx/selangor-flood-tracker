@@ -583,17 +583,6 @@ export const siteMark = new Map();
 
 export const shown = k => document.querySelector(`#layers input[data-kind="${k}"]`)?.checked;
 
-/* How close two marks stand before the ground counts as crowded and the quiet ones become dots.
-   Screen pixels, two bands: city and state. **24 and 18 since 2026-09-14, and they were 34 and 26.**
-   A reader asked for less clustering on the day the station pins grew to a 26.8px disc. Measured
-   over 458 sites, markers hidden in a chip: 202 against 264 at zoom 12, 94 against 129 at 13, and
-   46 against 70 at 14. Zoom 9 to 11 move less, because most sites there stand closer together than
-   either radius. The cost is overlap: two pins 18 to 27px apart draw one disc over the edge of the
-   other. Both still take a press, because the hit test picks the nearer middle.
-   **A third band held 14px from zoom 15, and it is deleted rather than left.** `UNCLUSTER_Z` stops
-   the grouping before that band can be reached, so it was a dead rung in a ladder of thresholds and
-   the next person to tune it would read it as a live one. */
-const CLUSTER_R = z => (z >= 13 ? 18 : 24);
 /* **NOTHING CLUSTERS FROM ZOOM 15, WHICH IS THE MAP'S OWN CEILING.** The repository owner asked for
    that on 2026-09-03. Measured before it: 6 markers of 460 still merged at 15 on the radius alone,
    and the 15 densest views drew 11 chips between them. It reads as the first UNCLUSTERED zoom, which
@@ -601,7 +590,7 @@ const CLUSTER_R = z => (z >= 13 ? 18 : 24);
    docs/VERIFY.md for the sweep. */
 const UNCLUSTER_Z = 15;
 
-export const pins = new PinLayer({ radius: CLUSTER_R, off: UNCLUSTER_Z }).addTo(map);
+export const pins = new PinLayer({ off: UNCLUSTER_Z }).addTo(map);
 
 /* **The selected pin stays a DOM marker, and it is the only one left.** `markSel()` swaps that pin
    for a teardrop with its own CSS — a size, a red and an anchor at its tip — and none of that is
@@ -620,7 +609,7 @@ export function syncCluster(alsoShow) {
       if (m === selPin) { favLayer.addLayer(m); continue; }
       /* `pin` is the appearance descriptor `render.js` writes beside the icon. A marker with none is
          not a station pin and cannot be drawn from a sprite, so it falls back to the DOM layer. */
-      if (m.options.pin) items.push({ marker: m, pin: m.options.pin, loose: !!m.options.fav });
+      if (m.options.pin) items.push({ marker: m, pin: m.options.pin });
       else favLayer.addLayer(m);
     }
   }
@@ -815,7 +804,15 @@ export function openSide(key, html, mastAt) {
      still draws its own bottom margin, which is 16px of nothing over the first reading. `:empty`
      cannot see this: the template leaves whitespace text nodes behind. */
   if (head && !head.firstElementChild) head.remove();
-  if (moved) body.scrollTop = 0;   // a refresh of the same station keeps your place in it
+  /* **Below 600px a station card's app bar collapses as the card scrolls**, which css/chrome.css
+     does off the `collapsing` class. The alert list and the other `@` cards keep their bar. */
+  const sheet = el('side');
+  sheet.classList.toggle('collapsing', key[0] !== '@');
+  el('sideSmall').textContent = el('sideTitle').textContent.trim();
+  if (moved) {   // a refresh of the same station keeps your place in it
+    body.scrollTop = sheet.scrollTop = 0;
+    sheet.classList.remove('small');
+  }
   /* Clicking a second pin swaps text inside a panel that does not move, and one card of readings
      looks much like the next — so the swap is announced with a short wipe. Only on a real change of
      station (a poll's in-place refresh must not flash), and only when the panel is already up: on
@@ -874,6 +871,12 @@ const syncAlertBtn = () => {
 };
 
 el('sideClose').onclick = closeSide;
+// The one-line title shows once the large headline is under the buttons, and leaves at the top.
+// `?.` because two check pages import this module and carry no `#side`.
+el('side')?.addEventListener('scroll', () => {
+  const sheet = el('side');
+  sheet.classList.toggle('small', sheet.scrollTop >= el('sideTitle').parentElement.offsetHeight - 4);
+}, { passive: true });
 /* Deliberately **no** `map.on('click', closeSide)`. A popup had to close that way because it was
    attached to a pin; a panel is not, and dismissing it on any stray click on the map made it
    disappear while being read — the "you are here" card worst of all, because locate.js draws an
@@ -884,6 +887,10 @@ el('sideClose').onclick = closeSide;
    Clicking another pin does not close it either — it replaces what is in it. */
 
 // --- view helpers ------------------------------------------------------------------------------
+
+/* **The zoom a station opens at.** It was 13 until M-R2. 12 keeps the neighboring stations and the
+   river in view. A reader who is already closer stays there, because `focusOn()` never zooms out. */
+export const STATION_ZOOM = 12;
 
 // Centre on the strip of map you can actually see: the drawer covers the left, the station panel
 // the right. Not on a phone, where the panel covers the map outright and there is no strip to aim at.
@@ -930,7 +937,7 @@ export function flashTo(t) {
      for a cluster to expand any more — the panel is a page element, not a thing anchored to a
      marker's DOM node, which is what the old moveend / zoomToShowLayer dance existed to work around. */
   const marker = siteMark.get(t.site || t.id);
-  marker ? marker.fire('click') : focusOn([t.lat, t.lng], 13);
+  marker ? marker.fire('click') : focusOn([t.lat, t.lng], STATION_ZOOM);
 
   ping([t.lat, t.lng], '', t.name);
   // Only arm this after the flash: the flight and zoomToShowLayer above move the map themselves.

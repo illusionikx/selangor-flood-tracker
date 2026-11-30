@@ -1693,9 +1693,9 @@ clicks whatever you do with them. So the third of any fast burst is a triple-cli
   `siteMark` in `map.js`. A station's pin can be filed under another kind's bucket, because the
   bucket is the *lead* sensor's kind. Sites are built **after** filtering, so a hidden layer can
   never take a whole mast off the map. That is why layer chips call `render()`, not `syncCluster()`.
-- **A crowded station is a dot, and a dot must never carry an alert.** `loud()` in `js/pins.js` keeps
-  the full pin for a station on alert, a station forecast to rise, a pin at its danger mark and a
-  favorite. A new alert state that `loud()` does not name shrinks to a 9px dot with no halo.
+- **A crowded station is a dot, and a dot must never carry an alert.** `rankOf()` in `js/pins.js`
+  places pins red, amber, rising, favorite, then quiet. The first three always keep the full pin. A
+  new alert state that `rankOf()` does not name ranks as quiet and can shrink to a dot with no halo.
 - **The dots depend on who else is on the map.** The grouping reads only the marks the canvas draws.
   Selecting a station takes it off the canvas, so a neighbor that had only that station nearby
   returns to a full pin. A kind switched off has the same effect.
@@ -2995,8 +2995,9 @@ and `--muted` flip with the theme while the picture behind them does not. White 
   `m3-check.html` walks the CSSOM for it, because a `:hover` cannot be driven from a script.
   **The selected LABEL takes `secondary` here and the rail's takes `on-surface`.** That is the
   reference's own split, and this bar wore the rail's value until 2026-08-25.
-- **The app bar below 600px carries two absolutely positioned action groups.** `.hactions` is the
-  trailing one and `.hlead` is the leading one. `<header>` does not draw above 600px at all, so
+- **The app bar below 600px carries one absolutely positioned action group.** `.hactions` holds the
+  theme switch. The lockup leads the bar, and `#navMore` is the fifth navigation bar item since M-R2.
+  The text below about `.hlead` and the More button is history. `.hactions` is the trailing group. `<header>` does not draw above 600px at all, so
   nothing has to hide either of them there.
   **`.hactions` holds the overflow menu and nothing else, from 2026-08-25.** A reader asked for the
   More button on the app bar's right side that day, and its old slot in the navigation bar went to
@@ -3964,7 +3965,8 @@ and `--muted` flip with the theme while the picture behind them does not. White 
 - **LEAFLET DROPS A `setView` WHILE A ZOOM ANIMATES, AND SAYS NOTHING.** `_tryAnimatedZoom` returns true
   while `_animatingZoom` is set, so the new view never happens. `setLimits()` ran before the landing
   `setView`, and `setMinZoom` and `setMaxBounds` started an animated move. The station zoom that came
-  next was lost, and a fast cold landing on `/station/<id>` stayed at zoom 10. In `coverReady`, set the
+  next was lost, and a fast cold landing on `/station/<id>` stayed at zoom 10. A station opens at
+  `STATION_ZOOM`, which is 12. In `coverReady`, set the
   view first and the limits second.
 - **`detectRetina` halves a tile on any screen above 100%, and `{r}` needs no option.** Leaflet
   fills `{r}` with `@2x` whenever `devicePixelRatio` is above 1. `detectRetina` does a second
@@ -4115,3 +4117,8 @@ and `--muted` flip with the theme while the picture behind them does not. White 
 - **A measure that runs once can run while the box has no size or no font.** The ticker measured on
   a poll only, and stayed empty after a launch. Measure again from a `ResizeObserver`,
   `document.fonts` and `pageshow`.
+- **A swipe cannot be tested with `Input.synthesizeScrollGesture` in headless Chrome.** It moved the
+  chip row by 0px. `Input.dispatchTouchEvent` moved it by 205px.
+- **A sticky row cannot leave its header's box, so the header steps out of the layout.** The station
+  card's app bar collapses below 600px through `display: contents` on `#sideHead`. `#side` is the
+  scroller there, and a check must measure the two rows and not the header box.

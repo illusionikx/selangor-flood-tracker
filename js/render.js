@@ -5,7 +5,7 @@ import { state, PREFS, save } from './state.js';
 import { el, color, atDanger, statusColor, leads, hasInfo, isIgnored, ignoredIds,
          favIds, isFav, scalePos, setBox, isHot, tier, doubted, faultWhy,
          heatOk, waterValue } from './util.js';
-import { marks, siteMark, shown, syncCluster, focusOn, side, openSide,
+import { marks, siteMark, shown, syncCluster, focusOn, STATION_ZOOM, side, openSide,
          showMast, hideMast, markSel, pinGlyph } from './map.js';
 import { heat, rainHeat, syncHeat } from './heat.js';
 import { sitePopup } from './popup.js';
@@ -220,7 +220,7 @@ export function render() {
     // the panel's width to work out where "centre" is once it is open.
     marker.on('click', () => {
       openSide(key, sitePopup(members), multi ? [lead.lat, lead.lng] : null);
-      focusOn([lead.lat, lead.lng], 13);
+      focusOn([lead.lat, lead.lng], STATION_ZOOM);
     });
     /* Show the grouping radius while the mast is pointed at. Show it while its card is open too.
     That is the touch equivalent, since a finger has no hover. The mouseout handler defers to the

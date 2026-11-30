@@ -534,37 +534,31 @@ const pbox = id => pel(id).getBoundingClientRect();
 await wait(300);
 is(pel('risebadge'), null, 'the ON ALERT pill is gone, the chip is the indication');
 
-/* **Four chips need about 440px and a compact map is 360, so the row WRAPS.** A row that scrolled
-   sideways would hide the chips past its edge with nothing on screen to say they exist. */
+/* **Four chips need about 440px and a compact map is 360, so the row SCROLLS, since M-R2.** It is
+   one line, and a fade on the trailing edge says that more chips wait past it. */
 const prow = pel('mapchips'), prb = pbox('mapchips');
 const pmap = pd.getElementById('map').getBoundingClientRect();
-is(prb.left >= pmap.left && prb.right <= pmap.right, true, 'phone: the row stays inside the map');
-is(prow.scrollWidth <= prow.clientWidth, true, 'phone: and never scrolls sideways');
-is(Math.round(prb.height) > 32, true, 'phone: it wrapped, rather than cutting a chip off the edge');
+is(prb.left >= pmap.left - 1 && prb.right <= pmap.right + 1, true, 'phone: the row stays inside the map');
+is(pw.getComputedStyle(prow).flexWrap, 'nowrap', 'phone: the row is one line');
+is(prow.scrollWidth > prow.clientWidth, true, 'phone: and it scrolls sideways');
 {
   /* **Only the chips that DRAW.** `#testChip` is `display: none` until test mode is on, and a box
-     that does not draw measures all zeros. Left in, it adds a phantom row at top 0 and reports a
-     height of 0 against the 32px every chip here holds. */
+     that does not draw measures all zeros. */
   const drawn = [...pd.querySelectorAll('#mapchips .chip')].filter(c => c.getClientRects().length);
-  const tops = drawn.map(c => Math.round(c.getBoundingClientRect().top));
-  /* **Assert that it wrapped, never how many lines it took.** The line count follows the LIVE
-     payload: `On alert · 63` is three digits wider than `On alert · 1`, and at 360px that alone
-     moves the chips onto a third line. This read `exactly two rows` and went red on upstream
-     churn, which is the equality-against-live-data trap this repo already records.
-     **What has to hold is that the strip below clears the row**, and `--top-chips` is measured from
-     the row rather than stated as one or two lines. The overlap assertions under this one are what
-     prove it. */
-  is(new Set(tops).size > 1, true, 'phone: onto more than one row, so it wrapped');
-  /* **Read the outcome, never `--top-chips` itself.** That token holds
-     `calc(var(--top-free) + Npx)`, and a custom property computes to its own token stream rather
-     than to a pixel, so `parseFloat` on it can only ever be wrong. It is the trap `--navbar-h`
-     already carries. The overlap assertions below are what prove the strip clears the row. */
-  for (const c of drawn) {
-    const b = c.getBoundingClientRect();
-    is(b.left >= pmap.left - 1 && b.right <= pmap.right + 1, true,
-       'phone: ' + (c.id || '?') + ' stays inside the map');
-    is(Math.round(b.height), 32, 'phone: ' + (c.id || '?') + ' is still the 32px M3 chip');
-  }
+  is(new Set(drawn.map(c => Math.round(c.getBoundingClientRect().top))).size, 1, 'phone: on one row');
+  for (const c of drawn)
+    is(Math.round(c.getBoundingClientRect().height), 32, 'phone: ' + (c.id || '?') + ' is still the 32px M3 chip');
+  is(prow.classList.contains('more'), true, 'phone: the fade says more chips follow');
+  is(pw.getComputedStyle(prow).maskImage.includes('gradient'), true, 'phone: and it is drawn');
+  prow.scrollLeft = prow.scrollWidth;
+  prow.dispatchEvent(new pw.Event('scroll'));
+  await wait(100);
+  const last = drawn[drawn.length - 1].getBoundingClientRect();
+  is(last.right <= pmap.right + 1, true, 'phone: the last chip scrolls into view');
+  is(prow.classList.contains('more'), false, 'phone: and the fade leaves at the end');
+  prow.scrollLeft = 0;
+  prow.dispatchEvent(new pw.Event('scroll'));
+  await wait(100);
 }
 /* **The location button draws on the map at this width too, as the zoom control's first cell.** A
    reader asked for that on 2026-09-15, and deleted `#navLocate` from the navigation bar the same day.

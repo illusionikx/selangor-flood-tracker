@@ -564,9 +564,21 @@ el('testMode').onchange = async () => {
    between its lines, so one term answers any number of them. */
 {
   const row = el('mapchips'), root = document.documentElement;
-  const syncChipRow = () => root.style.setProperty('--top-chips',
-    `calc(var(--top-free) + ${Math.round(row.getBoundingClientRect().height) + 8}px)`);
-  new ResizeObserver(syncChipRow).observe(row);
+  /* `more` draws the trailing fade below 600px, where the row scrolls sideways. It holds while chips
+     are still past that edge. */
+  const fade = () => row.classList.toggle('more',
+    row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+  const syncChipRow = () => {
+    // The padding is room for the shadows on the phone row, so it is not part of the row's height.
+    const s = getComputedStyle(row);
+    const h = row.getBoundingClientRect().height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+    root.style.setProperty('--top-chips', `calc(var(--top-free) + ${Math.round(h) + 8}px)`);
+    fade();
+  };
+  // The chips too: a longer count widens one chip and leaves the row's own box alone.
+  const watch = new ResizeObserver(syncChipRow);
+  for (const box of [row, ...row.querySelectorAll('.chip')]) watch.observe(box);
+  row.addEventListener('scroll', fade, { passive: true });
   syncChipRow();
 }
 /* **Below 600px the zoom control stands on the scale's own line, and that edge is MEASURED too.** A
