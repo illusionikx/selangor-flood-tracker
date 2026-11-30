@@ -33,3 +33,7 @@ node_modules/
 # Research notes and the drafts behind docs/HEATMAP-WHITEPAPER.md
 research_notes/
 reports/
+
+# Mockup and preview pictures from working sessions, and old copies of a diagram.
+Claude outputs/
+branding/review/**/*.old.svg
