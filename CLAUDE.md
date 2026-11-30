@@ -771,6 +771,10 @@ order that file holds them. A trap names itself here, and the file states the ev
 - An `add_header` in an nginx location replaces every header the server block sets.
 - A shown layer and a stored layer are two values, and `visitLayer()` keeps them apart.
 - A cap on a blend must fade with distance, or one far station sets the class of a whole cluster.
+- A custom property that holds `env()` computes to a `calc()` string, so `parseFloat` reads `NaN`.
+- iOS drags a range input by its thumb alone.
+- A dialog focuses its first button after a tap, and `:focus-visible` can match it.
+- A measure that runs once can run while the box has no size or no font.
 
 ## Conventions
 

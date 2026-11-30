@@ -4103,3 +4103,15 @@ and `--muted` flip with the theme while the picture behind them does not. White 
   station's value times its own edge fade. `heat-test.html` holds three danger stations next to a
   flooded gauge 8 km away and asserts they stay at danger. `heat-levels.html` shows the step in side
   view.
+- **A custom property that holds `env()` computes to a `calc()` string, so `parseFloat` reads
+  `NaN`.** `--hdr` holds the top safe area since M-R1. Measure the box in a check, and do not parse
+  the token.
+- **iOS drags a range input by its thumb alone.** A tall input is not a tall target. The thumb must
+  be the target, and a gradient paints the small disc inside it. A thumb's centre stops half its
+  width inside the input, so a painted rail must start there too.
+- **A dialog focuses its first button after a tap, and `:focus-visible` can match it.** The tooltip
+  then covered the page title. `js/sparktip.js` records whether the last input was a finger, and it
+  ignores that focus.
+- **A measure that runs once can run while the box has no size or no font.** The ticker measured on
+  a poll only, and stayed empty after a launch. Measure again from a `ResizeObserver`,
+  `document.fonts` and `pageshow`.

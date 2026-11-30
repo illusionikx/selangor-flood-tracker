@@ -21489,3 +21489,37 @@ That move swallowed the station zoom, and the map stayed at zoom 10. The landing
 **Trade-offs accepted.**
 - The matrix costs a few more dropped frames on a rail travel: 82 against 69 of about 950 in headed Chrome.
 - The matrix colors the whole ground tile. A road cannot change without the land and the water changing too.
+
+## Mobile release M-R1 (2026-11-30)
+
+These fixes come from the mobile pass of the brand audit.
+
+**Safe areas.** The page draws under the status bar of an iPhone, and nothing used the top inset. `--hdr` now holds `env(safe-area-inset-top)`, and the app bar pads by it. The pane occupants and the full-screen dialogs start under it. The lightbox keeps a height limit that clears both insets. The camera pictures use `dvh` for their height limits.
+
+**Collapse all is a plain M3 text button.** The text is Roboto `label-large` in sentence case, with no underline and no fill.
+
+**The ticker measures again.** It measured once for each poll, and the strip stood empty after some launches and returns. `fit()` in `js/ticker.js` now runs when fonts load, when the strip changes size, and on a return to the app. A return also restarts the animation.
+
+**Auto theme reads the device on each return.** A home-screen app on iOS can miss the `matchMedia` event in the background. `url(#darkground)` renders in Playwright WebKit, so there is no fallback filter.
+
+**Camera viewer targets.** On a touch screen or a window under 601px, the six buttons are 48px. Each range chip takes a 48px tap area, and the scrubber thumb takes 44px. A double tap on the viewer does not zoom. At 360px the viewer is 8px from each side of the window.
+
+**A new service worker reloads the page once.** The app also asks for a new worker on each return, because an open app never navigates. A first visit does not reload.
+
+**Smaller fixes.**
+- The app bar buttons and the brand mark take 48px targets.
+- The emergency link in the ticker takes a 44px tap area. The ticker is 44px tall on a phone and on a touch screen.
+- The table does not focus its filter field below 600px.
+- A tap shows no tooltip on a button or a link. A mouse and a keyboard still show it.
+
+**Trade-offs accepted.**
+- A tap on a weather glyph or a kind glyph still shows its label, because a phone has no other way to read it.
+- The reload can come while a person reads a card. The address brings the same view back, but not the scroll position.
+- The map starts 4px lower on a phone.
+- The scrubber rail is 28px shorter in the phone shape.
+
+**Not built.** The left and right safe areas of a phone in landscape. The top inset of a tablet at widths above 600px.
+
+**Not tested.** No real iPhone ran this release. The dark map, the safe areas and the ticker after a return need a check on one.
+
+**Tests.** `m3-check.html` gains `mobileTargets()` and the 48px app bar assertions.

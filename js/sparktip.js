@@ -19,6 +19,10 @@ const FINE = matchMedia('(hover: hover) and (pointer: fine)');   // a mouse, and
 let tip;                 // the readout itself, made on first use and then moved around
 let last, pts;           // the graph it is currently reading, and that graph's parsed samples
 let xh;                  // the crosshair, which lives inside whichever graph is being read
+/* True while the last input was a finger or a pen. It starts true on a touch screen, so a view opened
+   by its address, which focuses its Back button, shows no label either. */
+let touched = !FINE.matches;
+const CONTROL = 'a, button, input, label, summary, [role="button"]';
 
 /* A popover rather than a plain fixed div, for one reason: the table draws its graphs inside
    `.tipbox`, which is a popover itself and therefore in the top layer, where no z-index reaches.
@@ -68,6 +72,9 @@ function show(e) {
      graphs needed this module. The listeners below already do the touch half. */
   const lab = e.target.closest?.('[data-tip], [data-key]');
   if (lab) {
+    /* A finger on a control presses it, so a label there covers what the press opens. A glyph that is
+       not a control keeps its label on a tap, because a phone has no other way to read it. */
+    if ((e.pointerType === 'touch' || e.pointerType === 'pen') && lab.matches(CONTROL)) return hide();
     /* In keyboard mode an open rail row already prints its label and its key in the row itself, so a
        label over it says nothing new and covers the row above. Outside keyboard mode the row shows
        no cap, so a mouse reader gets the label, and it is the one place they learn the key. */
@@ -130,6 +137,8 @@ addEventListener('pointermove', show);
 // Touch has no hover, and a graph is exactly the kind of thing a thumb wants to drag along: a tap
 // reads one sample, a drag scrubs, letting go puts the readout away.
 addEventListener('pointerdown', show);
+addEventListener('pointerdown', e => { touched = e.pointerType === 'touch' || e.pointerType === 'pen'; }, true);
+addEventListener('keydown', () => { touched = false; }, true);
 /* A label is the opposite case: a tap on it is a request to read it, so letting go must not take it
    away again. It stays until the next press lands somewhere else, which reaches `show()` and finds
    nothing to name. */
@@ -142,7 +151,7 @@ addEventListener('pointercancel', hide);
    focus both, and for a way to dismiss the label without moving focus, which is Escape. `:focus-visible`
    keeps a pointer press from opening it twice, because `pointerdown` already did. */
 addEventListener('focusin', e => {
-  if (e.target.matches?.(':is([data-tip], [data-key]):focus-visible')) show(e);
+  if (!touched && e.target.matches?.(':is([data-tip], [data-key]):focus-visible')) show(e);
 });
 addEventListener('focusout', hide);
 addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });

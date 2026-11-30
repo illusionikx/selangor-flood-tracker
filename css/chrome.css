@@ -110,6 +110,9 @@ header {
   position: absolute; z-index: 600; top: 0; left: 0; right: 0; height: var(--hdr);
   display: flex; align-items: center; justify-content: center;
   background: var(--surface);
+  /* `--hdr` holds the top safe area, so the bar's content sits under an iPhone's status bar. The two
+     absolute groups take their place from the content box and follow. */
+  box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px);
 }
 /* **Nothing stands above the two panes above 600px.** The rail runs the full height on the leading
    edge and the map card starts at `--gap`, so this element has nothing to be. It is not merely empty
@@ -128,18 +131,23 @@ header {
    size.
    **One box and not two buttons.** Each button positioned for itself needs a literal offset that
    has to stay in step with the width of the one beside it. A flex row needs none.
-   **8px puts the trailing glyph centre 28px inside the edge**, because `.icon` is a 40px box round
-   a 24px glyph. 28 is the number every app bar in this app already lands its trailing glyph on. */
+   **4px puts the trailing glyph centre 28px inside the edge**, because a button here is a 48px box,
+   M3's own touch target (M-R1; it was `.icon`'s 40px at 8px). 28 is the number every app bar in this
+   app already lands its trailing glyph on. */
 @media (max-width: 600px) {
   header .hactions {
-    position: absolute; right: 8px; display: flex; align-items: center;
+    position: absolute; right: 4px; display: flex; align-items: center;
   }
-  /* **The leading group is the same box on the other edge**, and the same 8px puts its glyph centre
+  /* **The leading group is the same box on the other edge**, and the same 4px puts its glyph centre
      28px inside the window. Out of flow for the reason the trailing group is: this bar centres its
      brand on the WINDOW, so a flex item on either end moves the mark by half its own width. */
   header .hlead {
-    position: absolute; left: 8px; display: flex; align-items: center;
+    position: absolute; left: 4px; display: flex; align-items: center;
   }
+  header :is(.hactions, .hlead) .icon { width: 48px; height: 48px; }
+  /* The mark opens the feed diagnostics. Its box stays 24px, so the lockup does not move, and its
+     tap area is 48px. */
+  header #brand .mark::after { content: ''; position: absolute; inset: -12px; }
 }
 /* The bar is a title, a strip and a cluster of controls, and the strip takes what the other two
    leave. It used to take a share of the viewport instead, first `min(58vw, 656px)` and then a flat
@@ -752,6 +760,16 @@ body.railopen #rail .railbadge { top: -6px; right: -6px; }
 /* Underlined, not just tinted: this is the one thing on the strip you are meant to *go to*, and on a
    moving line "that word is a slightly different colour" is not a discoverable affordance. */
 #ticker .tk-say a { color: var(--accent); text-decoration: underline; }
+/* **The emergency link takes a 44px tap area on a touch screen**, where `--tick-h` is 44px. The
+   words do not move. The tile's padding is even here, so the area is centred in the window. */
+@media (max-width: 600px), (pointer: coarse) {
+  #ticker .tk-say { padding-block: 5px; }
+  #ticker .tk-say a { position: relative; }
+  #ticker .tk-say a::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px;
+    transform: translateY(-50%);
+  }
+}
 /* A MET warning tile. It shares the shape of .tk-i. Its colour comes through --c, set inline in
    js/ticker.js to --k-weather, not a kind colour. */
 #ticker .tk-warn .i { color: var(--c); }
@@ -3480,10 +3498,25 @@ body.side #side { display: flex; }
 .apane details > summary.nsub b { color: var(--md-sys-color-on-surface-variant); }
 @media (prefers-reduced-motion: reduce) { .apane .chev { transition: none; } }
 
-/* The one button over every section is the brand's `.btn.text` (MIGRATION.md Phase 5b). It was
-   `.tbtn`, M3's 40dp text button in `primary`. It is a text button and not a primary, because it
-   folds or opens the list and changes no data. */
+/* **The one button over every section is a plain M3 text button, since M-R1.** Roboto `label-large`,
+   sentence case, the accent ink, no underline and no fill. It wore the brand's `.btn.text`, which is
+   Archivo capitals with an underline, and on a phone it read louder than the section heads under it.
+   40px tall as M3 states, with a 48px tap area from the pseudo-element. */
 .abulk { display: flex; justify-content: flex-end; margin: 4px 0; }
+.textbtn {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; height: 40px;
+  padding: 0 16px 0 12px; border: 0; cursor: pointer; background: none; color: var(--accent);
+  border-radius: var(--md-sys-shape-corner-full);
+  font-family: Roboto, sans-serif;
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+}
+.textbtn::after { content: ''; position: absolute; inset: -4px 0; }
+.textbtn .i { font-size: 18px; }
+.textbtn:hover { background: color-mix(in srgb, var(--accent) var(--m3-state-hover), transparent); }
+.textbtn:active { background: color-mix(in srgb, var(--accent) var(--m3-state-press), transparent); }
+.textbtn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-off); }
 
 /* --- notices, as an email list -------------------------------------------------------------------
 
@@ -3618,6 +3651,13 @@ body.side #side { display: flex; }
   background: var(--surface); color: var(--on-surface); box-shadow: var(--shadow);
 }
 #lightbox[open] { display: block; }
+/* The dialog is centred, so one limit on the larger inset keeps both ends clear of the notch and the
+   home indicator. Both insets are 0 on a screen with neither. `touch-action` stops a double tap on a
+   control zooming the page. The compare stage states `none` for its own drag. */
+#lightbox {
+  max-height: calc(100dvh - 2 * max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px)) - 16px);
+}
+#lightbox, #lightbox :is(button, input, .tltrack) { touch-action: manipulation; }
 #lightbox::backdrop { background: #0009; }
 /* Two lines: the camera's name, then its district and state. It wraps rather than truncating — the
    dialog is sized by the picture and is at least 460px wide, so a long place name has the room, and
@@ -3661,7 +3701,7 @@ body.side #side { display: flex; }
 /* The plain shape's height: the control bar is a strip under the frame here, and the two have to fit
    the same screen. PLAYER_OVERLAY raises it to 74vh, where the bar is laid over the picture and
    costs it nothing. */
-#lightbox img { max-width: min(968px, calc(100vw - 64px)); max-height: 58vh; border-radius: 8px; }
+#lightbox img { max-width: min(968px, calc(100vw - 64px)); max-height: 58dvh; border-radius: 8px; }
 /* A camera with no feed. A failed <img> has no intrinsic size, so it lays out at 0×0 — and `.stage`
    and `.player` are both shrink-to-fit around it, so the frame, the control bar and the warning pill
    collapsed together and the dialog closed up around its title. `.nopic` states the box the picture
@@ -3671,7 +3711,7 @@ body.side #side { display: flex; }
 #lightbox .camfail { position: absolute; inset: 0; z-index: 1; display: none; border-radius: 8px; }
 #lightbox.nopic .camfail { display: flex; }
 #lightbox:is(.nopic, .loading) .stage {
-  width: min(968px, calc(100vw - 64px)); aspect-ratio: 16 / 9; max-height: 58vh;
+  width: min(968px, calc(100vw - 64px)); aspect-ratio: 16 / 9; max-height: 58dvh;
 }
 /* The picture plays and pauses the clip, so it says so — but only when there is a clip behind it
    (`#tl` carries `hidden` otherwise) and only when the divider is down, where the same press is the
@@ -4058,15 +4098,53 @@ body.side #side { display: flex; }
   #lightbox .player:has(.camwarn) { padding-top: 0; }
   #lightbox .camwarn { top: 8px; left: 8px; max-width: calc(100% - 16px); }
   /* The frame takes back what the footer would have cost it. */
-  #lightbox img, #lightbox:is(.nopic, .loading) .stage { max-height: 74vh; }
+  #lightbox img, #lightbox:is(.nopic, .loading) .stage { max-height: 74dvh; }
+}
+
+/* --- the player under a finger ------------------------------------------------------------------
+   The footer shape's own query, PLAYER_OVERLAY negated. Every control takes a 44px or 48px target.
+   The overlay shape is for a mouse and keeps the small bar. */
+@media not all and (hover: hover) and (min-width: 601px) {
+  #tl .icon { flex: none; width: 48px; height: 48px; }
+  /* A line too narrow for the six buttons wraps them. It never shrinks them. */
+  .tlleft { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+  /* The player shrinks to the picture. A small or missing picture left it narrower than the row of
+     buttons, so it keeps the room for six of them, and the picture stays centred. */
+  #lightbox .player { min-width: min(100%, 314px); text-align: center; }
+  /* 12px, so a range chip's 48px area does not reach the row of buttons over it. */
+  #tl .tlctl { gap: 12px; }
+  .tlr { position: relative; }
+  .tlr::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 48px;
+    transform: translateY(-50%);
+  }
+  /* **The thumb is 44px to the touch and 13px to the eye.** iOS drags a range by its thumb alone, so
+     the thumb itself has to be the target, and the gradient paints the small disc inside it.
+     A thumb's centre stops 22px inside the input. So the painted rail and the alert spans start and
+     end there too, where the base rules state 8px. */
+  .tltrack { height: 44px; }
+  .tltrack::before, .tltrack::after { left: 22px; }
+  .tltrack::before { right: 22px; }
+  .tltrack::after { width: calc((100% - 44px) * var(--p, 0)); }
+  .tlticks { left: 22px; right: 22px; }
+  #tlscrub::-webkit-slider-thumb {
+    width: 44px; height: 44px; margin-top: -20px; box-shadow: none;
+    background: radial-gradient(circle, var(--accent-fill) 6.5px, #0006 7px 7.5px, transparent 8px);
+  }
+  #tlscrub::-moz-range-thumb {
+    width: 44px; height: 44px; box-shadow: none;
+    background: radial-gradient(circle, var(--accent-fill) 6.5px, #0006 7px 7.5px, transparent 8px);
+  }
 }
 
 /* Phones: the dialog drops its width floor — at 360px a 460px minimum is a horizontal scrollbar. */
 @media (max-width: 600px) {
-  #lightbox { padding: 12px; min-width: 0; width: calc(100vw - 16px); }
+  /* `max-width` too. The base cap is 32px under the window and it won over this width, which left
+     302px inside at 360px, 12px short of the six 48px buttons. */
+  #lightbox { padding: 12px; min-width: 0; width: calc(100vw - 16px); max-width: calc(100vw - 16px); }
   /* Lower still than the base, because here the dialog has the least screen to work with and the
      control bar is a strip under the frame rather than an overlay on it. */
-  #lightbox img { max-width: 100%; max-height: 50vh; }
+  #lightbox img { max-width: 100%; max-height: 50dvh; }
   /* Tighter segments rather than a wrapping row: a segmented control that wraps to two lines stops
      looking like one track and is the reason this no longer wraps at all. Six ranges at this
      padding measure 261 to 313px, inside the 320px a 360px phone leaves after the dialog's own
@@ -4175,10 +4253,10 @@ body.side #side { display: flex; }
    again — and the third of those is a triple-click, which selects the image and paints the browser's
    blue selection wash straight over the picture. The one surface here that exists purely to be
    looked at was the one turning blue while being looked at. */
-#eggBox { max-width: 92vw; max-height: 92vh; padding: 0; border: 0; background: none; overflow: hidden;
+#eggBox { max-width: 92vw; max-height: 92dvh; padding: 0; border: 0; background: none; overflow: hidden;
   -webkit-user-select: none; user-select: none; }
 #eggBox::backdrop { background: #0009; }
-#eggBox img { display: block; max-width: 92vw; max-height: 92vh; border-radius: 12px; cursor: pointer;
+#eggBox img { display: block; max-width: 92vw; max-height: 92dvh; border-radius: 12px; cursor: pointer;
   -webkit-user-drag: none; }
 
 /* It pops rather than appears: up from 40% with an overshoot past 100% before it settles. The one
@@ -4603,6 +4681,10 @@ body.side #side { display: flex; }
     inset: 0; width: 100%; height: 100dvh;
     border: 0; border-radius: 0; box-shadow: none;
   }
+  /* The occupants are absolute, so padding on `#pane` moves nothing. Each one starts under the top
+     safe area, and the pane's own surface fills that strip. */
+  #pane :is(#side, #findpane) { top: env(safe-area-inset-top, 0px); }
+  #dataBox, #camBox, .docbox { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); }
   /* **This width changes nothing about the header any more, and that is the entry.** The leading
      button used to be a trailing close X above 600px and a leading one below it, moved by
      `order: -1`. It is a back arrow on the leading edge at every width now, so there is no order to

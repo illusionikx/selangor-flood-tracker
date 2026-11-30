@@ -50,7 +50,7 @@ const build = () => {
     tabBtn('sensors', 'Sensors', parts.ns)}${tabBtn('notices', 'Notices', parts.nn)
   }</div><div class="apane" role="tabpanel">${tab === 'sensors' ? parts.chips || '' : ''}${
     body.includes('data-sec=')
-    ? '<div class="abulk"><button class="btn text" data-bulk></button></div>' : ''}${
+    ? '<div class="abulk"><button class="textbtn" data-bulk></button></div>' : ''}${
     body || '<p class="empty muted">No notices.</p>'}</div>`;
 };
 

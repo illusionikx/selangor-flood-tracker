@@ -527,6 +527,15 @@ if (!THEMES.includes(PREFS.theme)) { PREFS.theme = 'auto'; save(); }
    its own, for the rail button's glyph alone. Registration order runs this one first, because that
    module imports this one. */
 sysDark.addEventListener('change', () => { if (PREFS.theme === 'auto') applyTheme(); });
+/* **A home-screen app on iOS can miss that event while it is in the background**, so Auto reads the
+   query again on each return. It repaints only when the shade on screen is wrong. */
+function followSystem() {
+  const want = sysDark.matches ? 'dark' : 'light';
+  if (!document.hidden && PREFS.theme === 'auto' && document.documentElement.dataset.theme !== want)
+    applyTheme();
+}
+document.addEventListener('visibilitychange', followSystem);
+addEventListener('pageshow', followSystem);
 
 export function setTheme(t) {
   PREFS.theme = t;
