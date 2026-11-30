@@ -1063,9 +1063,9 @@ body.testmode header {
   border: 1.18px solid var(--surface); box-sizing: border-box;
 }
 /* The dot a quiet station draws on crowded ground. `dotSprite()` in `js/pins.js` draws it on the map:
-   radius 4 with a centered 1px edge, so 9px across. It keeps `.pin` for the map's own palette. */
+   radius 6.5 with a centered 1px edge, so 14px across. It keeps `.pin` for the map's own palette. */
 .docbox :is(.pins, .hpins) .pin.dot {
-  width: 9px; height: 9px; border-width: 1px; transform: none; align-self: center;
+  width: 14px; height: 14px; border-width: 1px; transform: none; align-self: center;
   box-shadow: 0 1px 1px rgba(0, 0, 0, .45);
 }
 /* The small dot has no edge and no shadow, as js/pins.js draws it. */
@@ -1938,21 +1938,64 @@ table.data .dash { color: var(--outline); }
 
 @media (max-width: 600px) {
   #dataBox { width: 100vw; height: 100dvh; max-width: none; border-radius: 0; border: 0; }
-  /* **The bottom safe area plus 24px, and only on a phone.** This panel takes the whole screen
-     here, so the last row lands on the window edge and sits under the iOS home indicator. The safe
-     area alone is 0 on most Android phones, so the last row still sat flush on the edge. A reader
-     asked for clearance on 2026-10-14. Above 600px the panel never touches the edge. */
-  table.data { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-  /* 220px is 61% of a 360px screen, and the table scrolls sideways behind this column. A reading
-     had about 140px left to draw in. */
-  table.data td.nm, table.data .chead th:first-child { width: 160px; min-width: 160px; }
-  /* **760px, not 820px.** The rule below assumes a 220px name column plus five 120px kind
-     columns. Narrowing the name column to 160px drops the real sum to 760px. An unmoved floor
-     then stretched every column past its own stated width to fill the gap.
-     Move the floor together with the column it belongs to. Otherwise the two numbers drift
-     apart, the same way `.chead`'s height and `.dhead`'s offset already do. */
-  table.data thead, table.data tbody { min-width: 760px; }
+  /* **A list and not the grid, since 2026-11-30.** `js/table.js` fills one of the two. The rules
+     for the list follow this block. */
+  #dataBox table.data { display: none; }
 }
+
+/* --- the phone list of all stations -------------------------------------------------------------
+   M3's list item at two and three lines: 16px at each end, a 16px gap and a 72px floor. The district
+   heads are the table's own subheader, and they stick at the top of the list. */
+/* **The bottom safe area plus 24px.** This panel takes the whole screen here, so the last row lands
+   on the window edge and sits under the iOS home indicator. The safe area alone is 0 on most Android
+   phones. A reader asked for clearance on 2026-10-14. */
+#dataList, #dataBox #dataSort { display: none; }
+@media (max-width: 600px) {
+  #dataList {
+    display: block; flex: 1; min-height: 0; overflow: auto; margin: 0; list-style: none;
+    padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  #dataBox #dataSort { display: inline-flex; align-self: flex-start; margin: 0 var(--pane); }
+}
+#dataSort .i { font-size: 18px; }
+#dataSortMenu { position: fixed; inset: auto; margin: 0; }
+#dataSortMenu .mtext { flex: 1; }
+#dataSortMenu .mi[aria-current] { color: var(--accent); }
+#dataList .dhead {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  min-height: 48px; padding: 0 var(--pane); background: var(--hover); color: var(--muted);
+  font-size: var(--md-sys-typescale-title-small-size);
+  line-height: var(--md-sys-typescale-title-small-line-height);
+  font-weight: var(--md-sys-typescale-title-small-weight);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+}
+#dataList .none { padding: 28px var(--pane); text-align: center; }
+#dataList .drow {
+  display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: 100%;
+  min-height: 72px; padding: 8px var(--pane); margin: 0; border: 0; border-radius: 0;
+  background: none; color: var(--on-surface); text-align: left;
+}
+#dataList button.drow { cursor: pointer; }
+#dataList button.drow:hover {
+  background: color-mix(in srgb, var(--on-surface) var(--m3-state-hover), transparent);
+}
+#dataList button.drow:active {
+  background: color-mix(in srgb, var(--on-surface) var(--m3-state-press), transparent);
+}
+#dataList button.drow:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-in); }
+#dataList .dmain { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+#dataList .dnm {
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line-height);
+  overflow-wrap: break-word;
+}
+#dataList .dkinds { display: flex; gap: 8px; margin-top: 2px; font-size: 16px; }
+#dataList .nomap { font-style: italic; }
+#dataList .dread {
+  display: flex; align-items: center; gap: 6px; flex: none; white-space: nowrap;
+  font-family: var(--font-mono); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+#dataList .dread .i { font-size: 20px; }
 
 /* --- all cameras ----------------------------------------------------------------------------- */
 /* Moved here from between the two halves of the table section above, where it had sat since the
@@ -2021,7 +2064,7 @@ table.data .dash { color: var(--outline); }
 .skeltiles .skel { aspect-ratio: 16 / 9; }
 /* While the skeleton stands, the real content is not there yet. `.data` is the table itself, which
    `#dataBox` holds directly. There is no wrapper element around it. */
-#dataBox[aria-busy="true"] .data, #camBox[aria-busy="true"] #camGrid { display: none; }
+#dataBox[aria-busy="true"] :is(.data, #dataList, #dataSort), #camBox[aria-busy="true"] #camGrid { display: none; }
 
 /* A module that never arrives would otherwise leave a dialog shimmering forever. */
 .loadfail .skelrows, .loadfail .skeltiles { display: none; }
@@ -2555,7 +2598,9 @@ body.find #findpane { display: flex; flex-direction: column; }
 /* **The size is stated, because `.muted` carries one of its own.** That class is a colour and a
    12px pair, and a declaration on the element beats anything the row inherits. So the supporting
    line needs M3's `body-medium` written here or it draws at 12. */
-#gotoHits .nm small, #gotoHits b {
+/* A station row's place line is the brand `.subtitle`, on a line of its own. */
+#gotoHits .nm small.subtitle { display: block; font-size: 12px; }
+#gotoHits .nm small:not(.subtitle), #gotoHits b {
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--md-sys-typescale-body-medium-line-height);
 }

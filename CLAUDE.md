@@ -61,7 +61,7 @@ No auth, no build step, no framework. Served by Laravel Herd at `https://flood-e
 | `js/sparktip.js` | the hover/tap readout on every graph, and the label on any `data-tip`. One delegated listener, no imports |
 | `js/render.js` | rebuilds markers and heat points, the two saved lists, and the kind counts |
 | `js/alerts.js` | "On alert": the app bar's warning glyph, the list it opens in `#side`, the icon badge, the red favicon. Also the MET warning cards above that list |
-| `js/table.js` | the all-stations table dialog, grouped district → mast → sensor |
+| `js/table.js` | the all-stations dialog, grouped district → mast → sensor. A grid above 600px, and a list of locations with a sort chip below it |
 | `js/locate.js` | geolocation, the "You are here" marker, and the amber button a failed fix leaves behind. Also the outside-coverage state: a fix past the coverage box gets no jump and no ripple, a card of its own and one snackbar |
 | `js/ticker.js` | header alert marquee — measured, no visible seam, speed scales with the alert count. Draws the MET warning tiles into the strip. Closes every set with the app's own name as a divider |
 | `js/timeline.js` | camera archive replay + A/B compare, inside the lightbox and nowhere else |
@@ -737,7 +737,7 @@ order that file holds them. A trap names itself here, and the file states the ev
 - `--pane` is 16px for `#dataBox` and `#camBox`, and 24px for `.docbox` above...
 - The hover panel states its own background and its own shadow, and it carrie...
 - A camera tile's state layer is a pseudo-element, and it never takes an inse...
-- The phone name column and the table's own `min-width` are one number in two...
+- Below 600px the all-stations table is a list, and the grid is not drawn.
 - A COASTLINE OVERHANGS THE BOX, AND ITS ENDS ARE NOT ITS EXTREMES.
 - An island has to wind against the sea around it.
 - A band is a feature, not a property on one geometry.
@@ -778,6 +778,7 @@ order that file holds them. A trap names itself here, and the file states the ev
 - A swipe cannot be tested with `Input.synthesizeScrollGesture` in headless Chrome.
 - A sticky row cannot leave its header's box, so the header steps out of the layout.
 - A canvas over the map rides a zoom from the view it was drawn for, and redraws after it.
+- The phone search view cannot depend on the field's focus.
 
 ## Conventions
 
@@ -1412,7 +1413,7 @@ comes one `.sensor` section per sensor, each headed by its glyph and kind. A pla
   its bar then disagreed.
 - **NO MARK ON THIS MAP HIDES A STATION, SINCE 2026-11-18.** The count chip is deleted. A quiet
   station on crowded ground draws as a dot in its pin's own color. The size follows the crowding on
-  screen and never the zoom level. With 1 or 2 other stations within `CLUSTER_R` it is a 9px dot, and
+  screen and never the zoom level. With 1 or 2 other stations within `CLUSTER_R` it is a 14px dot, and
   with 3 or more a 5px dot with no edge. `CLUSTER_R` is 24px, and 18px from zoom 13. A red, amber or
   rising station always keeps its full pin, and red paints over amber. A favorite becomes a dot with
   its heart only where its pin would cover one of those. Zoom 15 draws no dot. See "Crowded stations

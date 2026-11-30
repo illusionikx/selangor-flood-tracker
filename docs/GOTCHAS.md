@@ -1699,6 +1699,10 @@ clicks whatever you do with them. So the third of any fast burst is a triple-cli
   **The size of a dot is a count of neighbors within `CLUSTER_R`, and never the zoom level.**
   `MEDIUM_FROM`, `SMALL_FROM`, `DOT_MEDIUM` and `DOT_SMALL` hold the thresholds and the sizes. M-R2
   made a dot only where two pins overlapped, and the overview grew busy.
+  **The medium dot is 14px with its edge, since M-R3, and it was 9px.** `DOT_HALF` holds the sprite,
+  and it must hold the favorite's heart too: at 12 it cut the heart of a 14px dot. `DOT_HIT` is the
+  radius a press answers to, so it must stay at least half of `DOT_MEDIUM`. A dot never covers an
+  alert pin, because `layerOf()` paints every dot first.
 - **The dots depend on who else is on the map.** The crowding test reads only the marks the canvas draws.
   Selecting a station takes it off the canvas, so a neighbor that had only that station nearby
   returns to a full pin. A kind switched off has the same effect.
@@ -3747,12 +3751,10 @@ and `--muted` flip with the theme while the picture behind them does not. White 
   picture. It shows only on a tile that failed to load. `isolation: isolate` makes this certain,
   because the tile then forms its own stacking context. The overlay takes `z-index: 4`, above
   `.camsay` at 1, `::before` at 2, and `.camfail` at 3.
-- **The phone name column and the table's own `min-width` are one number in two places.** The name
-  column went 220px to 160px below 600px, because 220 is 61% of a 360px screen. `table.data thead`
-  and `table.data tbody` carry a `min-width` that must equal the sum of the six columns. It was 820
-  (220 plus five times 120), and it is 760 below 600px. Leave the old floor in place, and the six
-  columns stretch to fill 820px on a 360px screen. The table still draws, but only the columns are
-  wrong.
+- **Below 600px the all-stations table is a list, and the grid is not drawn.** `dataTable()` in
+  `js/table.js` fills `#dataList` or `#dataBody` from one `matchMedia`, and empties the other. It draws
+  again on a crossing of that query. A new column needs a line in `listRow()` too, or a phone never
+  shows it. `color()` paints each reading there, the same as the grid.
 - **A CSS `filter` on a map marker rasterizes again on every frame of a zoom.** A filter puts its
   element on a render surface of its own. Leaflet scales the whole marker pane through a zoom
   animation. So the browser paints each of those surfaces again for each frame. `.pin` cast
@@ -3885,6 +3887,12 @@ and `--muted` flip with the theme while the picture behind them does not. White 
   band, so each output pixel still reads its own input pixel. Do not give the `<svg>` `display: none`,
   because some browsers then ignore the filter inside it. The amber figures above are measurements of
   the chain before the matrix.
+  **The matrix was refit on 2026-11-30 so that the land stands at about 60% of that brightness.** Yati
+  chose it from a side-by-side of 100, 90, 80, 70 and 60%. It is a fixed value with no setting.
+  Measured on the page without the heat wash: land `(42,49,76)` to `(25,31,52)`, park `(43,75,75)` to
+  `(26,46,49)` and sea `(24,69,145)` to `(17,59,135)`. One matrix cannot hold the water exactly, so
+  the sea loses a little. Minor streets are faint at zoom 13. The pictures are in
+  `branding/review/dark-dim/`. The ratios in the next entry are from before this change.
 - **INVERTING A LIGHT BASEMAP CRUSHES EVERY FEATURE INTO THE TOE, AND TWO TERMS PULL THEM BACK.**
   `invert()` runs on sRGB, not on linear light. Voyager separates a feature from the land by making
   it a little BRIGHTER: land is L 0.941 and a road is L 0.999, a 6% spread. The flip puts that whole
@@ -4132,3 +4140,7 @@ and `--muted` flip with the theme while the picture behind them does not. White 
   `moveend` both fire for one zoom, so a handler on each draws twice. `SoftHeat` sets
   `transform-origin: 0 0`, because the vendored canvas scales about its middle.
 
+- **The phone search view cannot depend on the field's focus.** Below 600px `#findpane` sits in
+  `#pane`, and `syncPane()` opens that dialog from a `MutationObserver`. So `gotoIn.focus()` in
+  `setFind()` runs while the field is not on screen, and it does nothing. `onfocus` then never fires.
+  `setFind()` calls `search()` itself.

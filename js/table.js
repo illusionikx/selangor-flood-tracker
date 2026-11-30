@@ -35,27 +35,56 @@ let sortCol = 'nm', sortDir = 1;
 
 /* The sort mark is a glyph now, not a class pair and a CSS triangle. `arrow_upward` means the
    smallest value sits at the top, which is what an ascending sort puts there. */
+/* Two controls, one sort: the column heads above 600px, and a chip with a menu below it. Both are
+   drawn from the same list, so neither can name a column the other lacks. */
+const arrow = () => `<i class="i i-arrow_${sortDir > 0 ? 'upward' : 'downward'}"></i>`;
+
 function drawHead() {
-  el('dataHead').innerHTML = `<tr class="chead">${
-    [['nm', 'Location', ''], ...KIND_RANK.map(k =>
-      [k, KINDS[k].one || KINDS[k].label,
-       `<i class="i i-${KINDS[k].icon}" style="color:${KINDS[k].color}"></i>`])]
+  const cols = [['nm', 'Location', ''], ...KIND_RANK.map(k =>
+    [k, KINDS[k].one || KINDS[k].label,
+     `<i class="i i-${KINDS[k].icon}" style="color:${KINDS[k].color}"></i>`])];
+  el('dataHead').innerHTML = `<tr class="chead">${cols
     .map(([key, label, icon]) => `<th data-sort="${key}" tabindex="0"${
       sortCol === key ? ' class="on" aria-sort="' + (sortDir > 0 ? 'ascending' : 'descending') + '"' : ''}>${
-      icon}${label}${sortCol === key
-      ? `<i class="i i-arrow_${sortDir > 0 ? 'upward' : 'downward'}"></i>` : ''}</th>`).join('')}</tr>`;
+      icon}${label}${sortCol === key ? arrow() : ''}</th>`).join('')}</tr>`;
+  el('dataSort').innerHTML =
+    `Sort: ${cols.find(c => c[0] === sortCol)[1]}${arrow()}`;
+  el('dataSort').setAttribute('aria-label', `Sort by ${cols.find(c => c[0] === sortCol)[1]}, ${
+    sortDir > 0 ? 'ascending' : 'descending'}`);
+  el('dataSortMenu').innerHTML = cols.map(([key, label, icon]) =>
+    `<button type="button" class="mi" data-sort="${key}"${sortCol === key ? ' aria-current="true"' : ''}>${
+      icon || '<i class="i i-place"></i>'}<span class="mtext">${label}</span>${
+      sortCol === key ? arrow() : ''}</button>`).join('');
 }
 drawHead();
 
-el('dataHead').onclick = e => {
-  const key = e.target.closest('[data-sort]')?.dataset.sort;
+function setSort(key) {
   if (!key) return;
   // Names read forwards, readings read worst-first — the default nobody has to think about.
   sortDir = key === sortCol ? -sortDir : (key === 'nm' ? 1 : -1);
   sortCol = key;
   drawHead();
   dataTable();
+}
+el('dataHead').onclick = e => setSort(e.target.closest('[data-sort]')?.dataset.sort);
+el('dataSortMenu').onclick = e => {
+  const key = e.target.closest('[data-sort]')?.dataset.sort;
+  if (!key) return;
+  el('dataSortMenu').hidePopover();
+  setSort(key);
 };
+// The menu opens under its chip. A popover draws in the top layer, so only the place needs a script.
+el('dataSortMenu').addEventListener('toggle', e => {
+  if (e.newState !== 'open') return;
+  const r = el('dataSort').getBoundingClientRect(), menu = el('dataSortMenu');
+  menu.style.left = `${r.left}px`;
+  menu.style.top = `${r.bottom + 4}px`;
+});
+
+/* **Below 600px this view is a list and not a grid (brand audit M4, 2026-11-30).** A seven column
+   grid on a phone showed one column of readings at a time. */
+const phone = matchMedia('(max-width: 600px)');
+phone.addEventListener('change', () => { if (el('dataBox').open) dataTable(); });
 
 /* How much a sensor "is" for sorting: `[severity, size]`, in that order, for every kind.
    Severity first because that is the question a sorted column is asked — "show me the worst" — and
@@ -229,6 +258,9 @@ export function dataTable() {
   const groups = [...districts.values()]
     .sort((a, b) => a.state.localeCompare(b.state) || a.district.localeCompare(b.district));
 
+  el('dataList').innerHTML = phone.matches ? listRows(groups, flat) : '';
+  if (phone.matches) { el('dataBody').innerHTML = ''; return; }
+
   el('dataBody').innerHTML = hereRow + (flat
     ? groups.flatMap(d => d.masts).sort(byCol).map(row).join('')
     : groups.map(d => `<tr class="dhead"><th colspan="${KIND_RANK.length + 1}"><span class="dname">${d.district}
@@ -237,6 +269,74 @@ export function dataTable() {
       </th></tr>` + d.masts.sort(byCol).map(row).join('')).join(''))
     || `<tr><td class="none muted" colspan="${KIND_RANK.length + 1}">Nothing matches that.</td></tr>`;
 }
+
+/* --- the phone list ------------------------------------------------------------------------------
+   One row for each location: the name, the place line, the worst reading, and one glyph for each
+   other sensor. `color()` paints the reading, so a row and its pin cannot disagree. */
+const TIE = ['river', 'gauge', 'rainfall', 'siren', 'camera'];
+const severity = m => !hasInfo(m) ? 0 : color(m) === 'var(--s-danger)' ? 3
+  : ['var(--s-alert)', 'var(--s-warning)'].includes(color(m)) ? 2 : 1;
+/* A camera is not a reading, so it comes last whatever its state. Then the color rung, then the
+   order of `TIE`. */
+const worstFirst = (a, b) => (a.kind === 'camera') - (b.kind === 'camera') ||
+  severity(b) - severity(a) || TIE.indexOf(a.kind) - TIE.indexOf(b.kind);
+const paint = m => m.kind === 'camera' && !m.image ? NO_INFO : color(m);
+const reading = m =>
+  m.kind === 'camera' ? (m.image ? 'Camera' : 'Offline')
+  : !hasInfo(m) || (m.kind === 'siren' && !m.online) ? 'Offline'
+  : m.kind === 'siren' ? (m.status > 0 ? 'Triggered' : 'Idle')
+  : m.kind === 'river' ? `${m.level} m`
+  : m.kind === 'rainfall' ? `${m.hourly} mm/h`
+  : m.depth > 0 ? `${m.depth} m deep` : 'Dry';
+const kindName = k => KINDS[k].one || KINDS[k].label;
+
+function listRow({ key, members, lead }, flat) {
+  const ranked = [...members].sort(worstFirst);
+  // Sorted by a kind, the row shows that kind, or the order on screen would have no visible reason.
+  const shown = (flat && ranked.find(m => m.kind === sortCol)) || ranked[0];
+  const others = new Map();
+  for (const m of ranked) if (m !== shown && !others.has(m.kind)) others.set(m.kind, m);
+  const placed = lead.lat && lead.lng;
+  // The station card's own place line, in the same order. An absent part is left out.
+  const line = [[lead.district, lead.state].filter(Boolean).join(', '), lead.basin]
+    .filter(Boolean).join(' · ');
+  const tag = placed ? 'button' : 'div';
+  return `<li><${tag} class="drow"${placed ? ` type="button" data-mast="${key}"` : ''}>
+    <span class="dmain">
+      <span class="dnm">${titleCase(lead.name)}</span>
+      ${line ? `<span class="subtitle">${line}</span>` : ''}
+      ${placed ? '' : '<span class="muted nomap">Not on the map · no coordinates</span>'}
+      ${others.size ? `<span class="dkinds" role="img" aria-label="Also: ${
+        [...others.keys()].map(kindName).join(', ')}">${[...others.values()].map(m =>
+        `<i class="i i-${KINDS[m.kind].icon}" style="color:${paint(m)}"></i>`).join('')}</span>` : ''}
+    </span>
+    <span class="dread" style="color:${paint(shown)}">
+      <i class="i i-${KINDS[shown.kind].icon}" role="img" aria-label="${kindName(shown.kind)}"></i>
+      <span>${reading(shown)}</span>
+    </span>
+  </${tag}></li>`;
+}
+
+function listRows(groups, flat) {
+  const html = flat
+    ? groups.flatMap(d => d.masts).sort(byCol).map(m => listRow(m, true)).join('')
+    : groups.map(d => `<li class="dhead"><span class="dname">${d.district}</span>
+        <span class="muted">${d.state} · ${d.masts.length} location${d.masts.length > 1 ? 's' : ''}</span>
+      </li>` + d.masts.sort(byCol).map(m => listRow(m, false)).join('')).join('');
+  return html || '<li class="none muted">Nothing matches that.</li>';
+}
+
+/* A row of either shape opens the station card. */
+function openStation(key) {
+  const s = state.data.find(x => String(x.site || x.id) === key);
+  if (!s) return;
+  el('dataBox').close();
+  flashTo(s);
+}
+el('dataList').onclick = e => {
+  const row = e.target.closest('[data-mast]');
+  if (row) openStation(row.dataset.mast);
+};
 
 /* One cell per sensor kind, so a column reads as one measurement all the way down and a mast that
    has no siren shows a dash rather than a gap you have to interpret. The cells are built here rather
@@ -443,9 +543,5 @@ el('dataBody').onclick = e => {
   }
   if (e.target.closest('[data-shot]')) return;   // ui.js opens the lightbox; the row stays put
   const tr = e.target.closest('[data-mast]');
-  if (!tr) return;
-  const s = state.data.find(x => (x.site || x.id) === tr.dataset.mast);
-  if (!s) return;
-  el('dataBox').close();
-  flashTo(s);
+  if (tr) openStation(tr.dataset.mast);
 };

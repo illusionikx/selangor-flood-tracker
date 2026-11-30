@@ -1296,7 +1296,13 @@ function setFind(open) {
      with focus already returned to <body>. Both have to have happened before focus(), and neither
      has when this handler is entered. Not requestAnimationFrame: its callbacks run *before* the
      frame's style recalc, so the box is still hidden there and the focus is silently dropped. */
-  if (open) { gotoIn.offsetWidth; return gotoIn.focus(); }
+  if (open) {
+    /* Drawn here and not left to `onfocus`. Below 600px the pane opens from a `MutationObserver`, so
+       the field is not on screen yet and the focus can fail. */
+    search();
+    gotoIn.offsetWidth;
+    return gotoIn.focus();
+  }
   gotoIn.value = '';
   sel = -1;
   /* The search is over, so the place question is over with it. Without this the next open would come
@@ -1479,6 +1485,42 @@ function rowsFor(key, ms, g, sub) {
   return out;
 }
 
+/* **What the box shows before the reader types (brand audit M6).** Favorites, then the five nearest
+   stations while a fix is held, then the last five stations opened from this box. A section with
+   nothing in it is left out. One station can stand in two sections, and each row carries its own
+   `xkey`, so one opens without the other.
+   A site is a favorite when **any** sensor on it is starred, the rule the pin badge and the map
+   filter use. */
+const NEAREST_N = 5, RECENT_N = 5;
+function startRows(sites) {
+  const all = [...sites.entries()];
+  const rows = all.filter(([, ms]) => ms.some(isFav))
+    .flatMap(([key, ms]) => rowsFor(key, ms, 'Favorites', where(ms[0])));
+
+  const here = state.hereAt;
+  if (here)
+    rows.push(...all.map(([key, ms]) => ({ key, ms, km: distKm(here, ms[0]) }))
+      .sort((a, b) => a.km - b.km).slice(0, NEAREST_N)
+      .flatMap(r => rowsFor(r.key, r.ms, 'Nearest stations',
+                            `${r.km.toFixed(1)} km · ${where(r.ms[0])}`)));
+
+  // A stored key can name a site the feeds dropped. It waits, and it draws again when the site does.
+  for (const key of (PREFS.recent || []).slice(0, RECENT_N)) {
+    const found = all.find(([k]) => String(k) === key);
+    if (found) rows.push(...rowsFor(found[0], found[1], 'Recent', where(found[1][0])));
+  }
+
+  return rows.length ? rows
+    : [{ t: 'msg', text: 'Type a station, a district or a place', g: 'Search' }];
+}
+
+/* Newest first, no repeats. "Reset settings" removes the whole preference blob, this list with it. */
+function remember(s) {
+  const key = String(s.site || s.id);
+  PREFS.recent = [key, ...(PREFS.recent || []).filter(k => k !== key)].slice(0, RECENT_N);
+  save();
+}
+
 function search() {
   const terms = termsOf(gotoIn.value);
   const sites = sitesOf(state.data.filter(s => s.name && s.lat));
@@ -1504,40 +1546,26 @@ function search() {
     return draw(true);
   }
 
-  // No cap: an empty box lists all ~417 sites, which is what a select does. Rendering them is a few
-  // milliseconds per keystroke, and virtualising a list nobody scrolls to the end of is not worth it.
+  if (!terms.length) { hits = startRows(sites); return draw(true); }
+
+  // No cap: a query lists every site that matches. Rendering them is a few milliseconds per
+  // keystroke, and virtualising a list nobody scrolls to the end of is not worth it.
   hits = [...sites.entries()]
-    .filter(([, ms]) => !terms.length || matches(siteHay(ms), terms))
+    .filter(([, ms]) => matches(siteHay(ms), terms))
     // Heading first: a group is only a group if its rows are adjacent.
     .sort(([, a], [, b]) =>
       group(a[0]).localeCompare(group(b[0])) || a[0].name.localeCompare(b[0].name))
     .flatMap(([key, ms]) => rowsFor(key, ms, group(ms[0]), ''));
 
-  /* Favorites lead an untouched box only. Once the reader types, the district headings are the
-     answer, and a favorite that matches the query is already listed under its own district —
-     printing it twice would put one place in two places in one list.
-     A site is here when **any** sensor on it is starred, the same rule the pin badge and the map
-     filter use, so all three surfaces answer one question — deliberately not the mast star's own
-     rule of *every* sensor starred, which answers "is this whole mast one favorite", not "does this
-     list belong here". */
-  if (!terms.length) {
-    const fav = [...sites.entries()].filter(([, ms]) => ms.some(isFav));
-    hits.unshift(...fav.flatMap(([key, ms]) => rowsFor(key, ms, 'FAVORITES', where(ms[0]))));
-  }
-
-  // Below the favorites, not above: `unshift` would put "Nearest station to me" ahead of them, and a
-  // permanent group belongs above a positional one.
-  if (state.hereAt && (!terms.length || matches(squash(NEAREST), terms))) {
-    const at = hits.findIndex(r => r.g !== 'FAVORITES');
-    hits.splice(at < 0 ? hits.length : at, 0, { t: 'near', g: 'Your location' });
-  }
+  if (state.hereAt && matches(squash(NEAREST), terms))
+    hits.unshift({ t: 'near', g: 'Your location' });
 
   /* Results lead the list, the trigger row sits at its foot. A place is what the reader asked for
      when nothing local matched, so it belongs above; the offer to go and look is the last resort and
      belongs below.
      Nothing here on the GitHub Pages build: that build serves a baked api.json and `?place=` is a
      404 against a file with no opinion, exactly as "Refresh now" is. */
-  if (!STATIC && terms.length) {
+  if (!STATIC) {
     if (places.length)
       hits.unshift(...places.map(p => ({ t: 'place', p, g: 'PLACES', sub: p.detail })));
     else if (pstate)
@@ -1613,7 +1641,7 @@ function rowHtml(r, i) {
   return `<li role="option" data-i="${i}"${cls}
       ><i class="glyph i i-${icon}" style="color:${tint}"></i
       ><span class="nm">${lead.name}${
-        r.sub ? `<br><small class="muted">${r.sub}</small>` : ''}</span>${
+        r.sub ? `<small class="subtitle">${r.sub}</small>` : ''}</span>${
       r.ms.some(isFav) ? '<i class="i i-favorite fvm" role="img" aria-label="Favorite"></i>' : ''}${
       /* No sensor count on the row. The mast glyph on the left already says this is a stack, the
          chevron on the right says it opens, and opening it lists the sensors themselves — which is
@@ -1658,6 +1686,7 @@ function pick(i) {
   if (!t) return;
   gotoIn.blur();
   setFind(false);   // the search is over — collapse it back to the button and give the bar its room
+  remember(t);
   flashTo(t);
   /* A sensor row and its mast row open the same card, because there is one card per site. So the
      sensor row says *which* sensor, by taking its block into view and marking it. flashTo() fires

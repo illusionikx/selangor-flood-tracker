@@ -21598,3 +21598,39 @@ M-R2 made a quiet station a dot only where its full pin would cover another. Mos
 - Two full pins 18 to 27px apart can draw one disc over the edge of the other.
 
 **Not built.** A cached heat field for each zoom.
+
+## Mobile release M-R3 (2026-11-30)
+
+The source is the brand audit, "Mobile pass (30 Nov 2026)", items M4 and M6, and its Decisions table.
+
+**The medium dot is 14px.** It was 9px, and a phone reader could not read its color. The size includes
+the 1px edge. The small dot stays 5px with no edge, and the full pins do not change.
+
+**The search view shows stations before a query.** It shows favorites, then the five nearest stations
+with their distance, then the last five stations opened from search. A section with nothing in it is
+left out. With no section at all, one line says what to type. Typing replaces these with results.
+The change applies at both widths, because the search is one component. An empty box no longer lists
+every station. The table lists them all.
+
+On a phone the view was blank before this change, because the field's focus failed. `setFind()` now
+draws the list itself. The recent list is `PREFS.recent`, and "Reset settings" removes it.
+
+**Below 600px the table is a list.** Each location is one row under its district heading. The row
+holds the name, the station card's place line, the worst current reading at the trailing edge, and one
+glyph for each other sensor. A camera is not a reading, so it leads a row only when nothing else does.
+A press opens the station card. A chip above the list opens the sort menu. Above 600px nothing changed.
+
+Two things differ from the grid, and both are choices. When the list is sorted by a sensor kind, each
+row that has that kind shows it, or the order would have no visible reason. The grid's "My location"
+row is not in the list. The search view lists the nearest stations instead.
+
+**The dark land is dimmer.** The `#darkground` matrix is refit, and the ground, parks, roads and
+buildings stand at about 60% of their old brightness. Yati chose 60% from a side-by-side. The sea
+loses a little too, from `(24,69,145)` to `(17,59,135)`. Major roads stay readable at zoom 13. Minor
+streets are faint. The pictures are in `branding/review/dark-dim/`.
+
+**More ground to the east.** The owner asked for it after the first look. `EXTRA.e` in `js/map.js`
+grew from 0.7 to 1.0 degree, about 33 km. The landing view centers on the box, so it also moves about
+17 km east. The added ground holds no station of this app.
+
+**Not done.** No real iPhone test. The Help screenshots still show the old dots and the old search.

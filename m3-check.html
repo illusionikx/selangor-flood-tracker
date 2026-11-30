@@ -2960,8 +2960,8 @@ async function safeArea() {
   const css = sheetRules(d, 'chrome').map(x => x.cssText).join('\n');
   is(/#camBox\s+#camCount[^}]*safe-area-inset-bottom/.test(css), true,
      'camCount reads the bottom safe area');
-  is(/table\.data[^}]*safe-area-inset-bottom/.test(css), true,
-     'the table reads the bottom safe area');
+  is(/#dataList[^}]*safe-area-inset-bottom/.test(css), true,
+     'the station list reads the bottom safe area');
 }
 
 /* **The phone targets of M-R1.** The 360px frame is narrower than 601px, so the player takes its
@@ -3166,6 +3166,9 @@ async function tableHead(frame, label) {
   is(px(cs(dh).letterSpacing), px(root.getPropertyValue('--md-sys-typescale-title-small-tracking')),
      label + ': and the title-small tracking');
 
+  /* The grid draws above 600px alone, since 2026-11-30. `phoneList()` below holds the other shape. */
+  is(cs(d.getElementById('dataList')).display, 'none', label + ': no phone list beside the grid');
+  is(cs(d.getElementById('dataSort')).display, 'none', label + ': and no sort chip');
   /* **220px is a floor above 600px, not a fixed width.** `width: 100%` on the two `display:
      table` sections lets the six columns fill whatever room a wide dialog offers.
      Measured against the real payload, a 1200px window stretches this column to 296px. That
@@ -3176,15 +3179,61 @@ async function tableHead(frame, label) {
      query narrows this column to 160px and moves `min-width` from 820px to 760px on the two
      sections. Reverting that move brings the stretch back, and the check then reads 173,
      proving it still watches the right thing. */
-  if (w.innerWidth <= 600) {
-    const nameW = Math.round(r(d.querySelector('.chead th:first-child')).width);
-    is(nameW, 160, label + ': the name column is 160px on a phone');
-  } else {
-    const rule = sheetRules(d, 'chrome')
-      .find(x => x.selectorText === 'table.data td.nm, table.data .chead th:first-child');
-    is(rule && rule.style.minWidth, '220px', label + ': the name column keeps a 220px floor');
-  }
+  const rule = sheetRules(d, 'chrome')
+    .find(x => x.selectorText === 'table.data td.nm, table.data .chead th:first-child');
+  is(rule && rule.style.minWidth, '220px', label + ': the name column keeps a 220px floor');
   b.close();
+}
+
+/* **Below 600px the table is a list (brand audit M4).** A fixed row, never the live one, for the
+   reason `HEAD` states. */
+const LROW = `<li class="dhead"><span class="dname">Gombak</span> <span class="muted">Selangor</span></li>
+  <li><button type="button" class="drow" data-mast="probe">
+    <span class="dmain"><span class="dnm">Sungai Damansara</span><span class="subtitle">Sg. Klang</span>
+      <span class="dkinds"><i class="i i-rainy"></i></span></span>
+    <span class="dread" style="color:var(--s-alert)"><i class="i i-water_drop"></i><span>1.74 m</span></span>
+  </button></li>`;
+
+async function phoneList() {
+  const { d, cs, r, settle } = await ready('phone');
+  say('--- the station list, phone ----------------------------------------------');
+  settle();
+  const b = d.getElementById('dataBox'), list = d.getElementById('dataList');
+  b.showModal();
+  list.innerHTML = LROW;
+  is(cs(b.querySelector('table.data')).display, 'none', 'phone: no grid');
+  is(cs(list).display, 'block', 'phone: a list');
+  const row = list.querySelector('.drow');
+  is(Math.round(r(row).height) >= 72, true, 'M3 list item, 72dp floor');
+  is(cs(row).paddingLeft, '16px', 'the row keeps the panel inset');
+  is(list.scrollWidth <= list.clientWidth, true, 'nothing scrolls sideways');
+  subtitleFace(row.querySelector('.subtitle'), 'the place line');
+  is(/JetBrains/.test(cs(row.querySelector('.dread')).fontFamily), true, 'the reading is in JetBrains Mono');
+  is(Math.round(r(row).right - r(row.querySelector('.dread')).right), 16, 'and sits at the trailing edge');
+  const sort = d.getElementById('dataSort');
+  is(cs(sort).display, 'inline-flex', 'a sort chip stands above the list');
+  is(/^Sort: /.test(sort.textContent.trim()) || sort.textContent === '', true, 'and names its column');
+  is(cs(list.querySelector('.dhead')).position, 'sticky', 'the district heads stick');
+  b.close();
+  list.innerHTML = '';
+}
+
+/* **The search view before a query (brand audit M6).** It is never blank, and it holds only the
+   three starting sections or the one line of help. */
+async function searchStart() {
+  const { d, w, settle } = await ready('phone');
+  say('--- the search view before a query ---------------------------------------');
+  settle();
+  d.getElementById('navFind').click();
+  await new Promise(res => setTimeout(res, 400));
+  const hits = d.getElementById('gotoHits');
+  is(hits.hidden, false, 'the results show without a query');
+  is(hits.querySelectorAll('li:not(.head)').length > 0, true, 'and hold at least one row');
+  const heads = [...hits.querySelectorAll('li.head')].map(x => x.textContent);
+  is(heads.every(h => ['Favorites', 'Nearest stations', 'Recent', 'Search'].includes(h)), true,
+     'under the starting headings alone: ' + heads.join(', '));
+  d.getElementById('findBack').click();
+  await new Promise(res => setTimeout(res, 400));
 }
 
 /* M3's state layer: the surface's own content colour at 8% on hover and 10% on press. This row
@@ -3506,8 +3555,9 @@ async function warnBody() {
       /* `tableHead()` calls `settle()` on its own frame too. It runs after `countLine()`, for the
          same reason `countLine()` runs after `searchBar()`. Nothing here reads motion. The
          ordering rule belongs to the frame, not to any one probe. */
-      await tableHead('phone', 'phone');
       await tableHead('desk', 'desktop');
+      await phoneList();
+      await searchStart();
       /* `rowState()` reads the CSSOM and a probe element, so ordering after `tableHead()` costs
          nothing. */
       await rowState();

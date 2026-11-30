@@ -173,11 +173,12 @@ function sprite(p, dpr) {
    size by itself.
    The sizes are diameters on screen. The medium dot counts its 1px edge. The small dot has no edge
    and no shadow, because at 5px the ring was most of the mark.
-   `DOT_HIT` is wider than both, because a dot is too small a target for a finger. `DOT_HALF` is half
+   `DOT_HIT` is the radius a press answers to, wider than both marks, because a dot is too small a
+   target for a finger. `DOT_HALF` is half
    the sprite, and it holds the favorite's heart. */
 const MEDIUM_FROM = 1, SMALL_FROM = 3;     // neighbors within the radius
-const DOT_MEDIUM = 9, DOT_SMALL = 5;       // diameters, px
-const DOT_HIT = 12, DOT_HALF = 12, DOT_FAV = 9;
+const DOT_MEDIUM = 14, DOT_SMALL = 5;      // diameters, px
+const DOT_HIT = 12, DOT_HALF = 14, DOT_FAV = 9;
 const dots = new Map();
 function dotSprite(p, dpr, small) {
   const key = `${p.c}|${p.off ? 1 : 0}|${p.fav ? 1 : 0}|${small ? 1 : 0}`;
