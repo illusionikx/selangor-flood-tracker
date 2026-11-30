@@ -339,10 +339,11 @@ const MARGIN = 0.1;
    picked these by eye on 2026-10-19, for looks alone: the map looked right to them with this much
    ground around the land. On 2026-11-18 the owner asked for more ground on the top, left and right,
    so `n`, `w` and `e` each grew by 0.15, and `n` then grew by 0.05 more. Then `w` and `e` each grew by 0.1. Last, the owner set the four values
-   by hand. **The box measures about 236 km north to south and 262 km east to west**, which is more
+   by hand. On 2026-11-30 the owner asked for more ground to the east, and `e` grew from 0.7 to 1.0,
+   about 33 km. **The box measures about 236 km north to south and 330 km east to west**, which is more
    ground than the circle it replaced. `map-limits-test.html` no longer compares the box to the
    circle. */
-const EXTRA = { n: 0.4, s: 0.2, w: 0.6, e: 0.7 };
+const EXTRA = { n: 0.4, s: 0.2, w: 0.6, e: 1.0 };
 
 /* The coverage box, once border.json has answered. **The three states are not the same.** While this
    is `undefined` the map asks for no tile at all. Once it is `false` the map asks for every tile. See

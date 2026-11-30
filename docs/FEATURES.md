@@ -21629,4 +21629,8 @@ buildings stand at about 60% of their old brightness. Yati chose 60% from a side
 loses a little too, from `(24,69,145)` to `(17,59,135)`. Major roads stay readable at zoom 13. Minor
 streets are faint. The pictures are in `branding/review/dark-dim/`.
 
+**More ground to the east.** The owner asked for it after the first look. `EXTRA.e` in `js/map.js`
+grew from 0.7 to 1.0 degree, about 33 km. The landing view centers on the box, so it also moves about
+17 km east. The added ground holds no station of this app.
+
 **Not done.** No real iPhone test. The Help screenshots still show the old dots and the old search.
