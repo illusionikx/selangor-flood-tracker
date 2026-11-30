@@ -948,7 +948,7 @@ dialog:focus, dialog:focus-visible { outline: none; }
    month names into the stamp, and `js/timeline.js` measures the pill's width in Roboto.
    `.sparktip.num` needs both classes, because `.sparktip` sets `font` with the shorthand. */
 .num, .sparktip.num, .ntime,
-table.data .cv .val b, table.data .cv .line b, table.data .gline .pc, .tipbox .tv b {
+table.data .rdg, table.data .cvs, .tipbox .tv b {
   font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 }
 

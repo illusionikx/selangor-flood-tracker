@@ -315,6 +315,8 @@ export function open() {
      a tile just before it arrives, so a lap is warm by the time a reader reaches it. */
   io = new IntersectionObserver(onSee, { root: grid, rootMargin: '200px' });
   for (const t of laps.keys()) io.observe(t);
+  sizes = new ResizeObserver(fill);
+  sizes.observe(grid);
   timer = setInterval(tick, CLIP_MS);
 }
 
@@ -323,6 +325,8 @@ export function close() {
   timer = null;
   io?.disconnect();
   io = null;
+  sizes?.disconnect();
+  sizes = null;
   laps.clear();
   el('camGrid').innerHTML = '';
   // open() calls close() first, so resetting the batch counters here is what gives every fresh grid
@@ -332,12 +336,27 @@ export function close() {
   paintBar();
 }
 
+/* **The wall is a table, and a cross marks each place in the last row that holds no camera.** The
+   number of places changes with the width and with the filter. So `count()` and the observer in
+   `open()` both call this. A hidden grid has no columns to count. */
+let sizes = null;
+function fill() {
+  const grid = el('camGrid');
+  for (const e of grid.querySelectorAll('.camempty')) e.remove();
+  const shown = grid.querySelectorAll('.camtile:not([hidden])').length;
+  if (!shown || !grid.clientWidth) return;
+  const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  grid.insertAdjacentHTML('beforeend',
+    '<span class="camempty" aria-hidden="true"></span>'.repeat((cols - shown % cols) % cols));
+}
+
 /* The count line. `shown` is the number the filter left visible, and it defaults to all of them so
    open() and the filter write the same line through the same function.
    A filter that empties a view in silence reads as a broken view, so the empty case says so.
    The offline tail is appended only to the lines that carry a total. On "No camera matches that
    name." it would answer a question nobody asked, about cameras the filter is not talking about. */
 export function count(shown = laps.size) {
+  fill();
   const total = laps.size;
   const tail = offline ? ` · ${offline} offline` : '';
   el('camCount').textContent = !total ? 'No cameras'

@@ -706,7 +706,8 @@ el('camGrid').onclick = e => {
 function camFilter() {
   const terms = termsOf(el('camFind').value);
   let shown = 0;
-  for (const t of el('camGrid').children) {
+  // The tiles alone. The grid also holds the crossed places that fill its last row.
+  for (const t of el('camGrid').querySelectorAll('.camtile')) {
     const ok = matches(t.dataset.hay, terms);
     t.hidden = !ok;
     if (ok) shown++;

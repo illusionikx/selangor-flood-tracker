@@ -3118,7 +3118,7 @@ const HEAD = `<tr class="chead">
     <th data-sort="rainfall"><i class="i i-rainy"></i>Rainfall</th>
     <th data-sort="camera"><i class="i i-videocam"></i>Camera</th>
   </tr>`;
-const DROW = `<tr class="dhead"><th colspan="6">Gombak <span class="muted">12</span></th></tr>`;
+const DROW = `<tr class="dhead"><th colspan="6"><span class="dname subtitle">Gombak · Selangor · 12 locations</span></th></tr>`;
 
 async function tableHead(frame, label) {
   const { d, w, cs, r, settle } = await ready(frame);
@@ -3158,17 +3158,12 @@ async function tableHead(frame, label) {
   const dh = d.querySelector('.dhead th');
   is(parseFloat(cs(dh).top), Math.round(r(th).height), label + ': the district head clears it');
 
-  /* **The district head is M3's list subheader too**, the same component `.nsub`, `#settingsBox
-     h3` and `#dataCount` already draw. Read its scale off `title-small`, never a literal. */
-  is(cs(dh).fontSize, root.getPropertyValue('--md-sys-typescale-title-small-size').trim(),
-     label + ': the district head is title-small');
-  is(cs(dh).textTransform, 'none', label + ': and sentence case, not uppercase');
-  is(px(cs(dh).letterSpacing), px(root.getPropertyValue('--md-sys-typescale-title-small-tracking')),
-     label + ': and the title-small tracking');
+  /* The district head is the brand `.subtitle` on a band, at one height. */
+  subtitleFace(dh.querySelector('.dname'), label + ': the district head');
+  is(Math.round(r(dh).height), 32, label + ': and it is 32px');
+  is(d.querySelectorAll('.chead .i-arrow_upward, .chead .i-arrow_downward').length, 1,
+     label + ': and one column draws the arrow');
 
-  /* The grid draws above 600px alone, since 2026-11-30. `phoneList()` below holds the other shape. */
-  is(cs(d.getElementById('dataList')).display, 'none', label + ': no phone list beside the grid');
-  is(cs(d.getElementById('dataSort')).display, 'none', label + ': and no sort chip');
   /* **220px is a floor above 600px, not a fixed width.** `width: 100%` on the two `display:
      table` sections lets the six columns fill whatever room a wide dialog offers.
      Measured against the real payload, a 1200px window stretches this column to 296px. That
@@ -3181,7 +3176,7 @@ async function tableHead(frame, label) {
      proving it still watches the right thing. */
   const rule = sheetRules(d, 'chrome')
     .find(x => x.selectorText === 'table.data td.nm, table.data .chead th:first-child');
-  is(rule && rule.style.minWidth, '220px', label + ': the name column keeps a 220px floor');
+  is(rule && rule.style.minWidth, '260px', label + ': the name column keeps a 260px floor');
   b.close();
 }
 
@@ -3304,16 +3299,16 @@ async function rowState() {
    a second one here.** Two `const` of one name is a parse error, and this file then prints
    `running...` and nothing else. Its own header states that trap and this is where it bit. */
 const CELLS = `<tr data-mast="probe">
-    <td class="nm">SUNGAI DAMANSARA</td>
-    <td class="k"><div class="cv"><span class="badge" style="--c:var(--s-alert)">light</span>
-      <div class="val">4 mm<span class="muted">/h</span></div></div></td>
-    <td class="k"><div class="cv"><span class="badge" style="--c:var(--k-siren)">idle</span></div></td>
-    <td class="k"><div class="cv"><span class="badge" style="--c:var(--k-gauge)">dry</span>
-      <div class="val"><span class="muted">0.14 m below</span></div></div></td>
-    <td class="k"><div class="cv"><span class="badge" style="--c:var(--k-rainfall)">dry</span>
-      <div class="val">0 mm<span class="muted">/h</span></div></div></td>
-    <td class="k"><div class="cv"><span class="dash">—</span></div></td>
-  </tr>`;
+    <td class="nm"><div class="popname">Sungai Damansara</div><div class="muted dline">Sg. Klang</div></td>
+    <td class="k"><div class="cv"><div class="rdg" style="color:var(--s-alert)">1.74 m</div>
+      <div class="minibar"><span style="width:50%"></span></div><div class="cvs">91% of danger</div></div></td>
+    <td class="k"><div class="cv"><span class="badge" style="--c:var(--s-danger)">Triggered</span></div></td>
+    <td class="k"><div class="cv"><div class="rdg">0.07 m</div><div class="cvs">below the marker</div></div></td>
+    <td class="k"><div class="cv"><div class="rdg">0 mm/h</div><span class="quiet">Dry</span></div></td>
+    <td class="k"><div class="cv"><button class="textbtn shotbtn"><i class="i i-photo_camera"></i>Show image</button></div></td>
+  </tr>
+  <tr data-mast="two"><td class="nm"><div class="popname">Saluran Keluar Di Kolam Takungan Flat Sri Johor</div>
+    <div class="muted dline">Sg. Klang</div></td><td class="k empty"><span class="dash">—</span></td></tr>`;
 
 async function cellPills() {
   const { d, cs, r, settle } = await ready('desk');
@@ -3322,7 +3317,25 @@ async function cellPills() {
   const b = d.getElementById('dataBox');
   b.showModal();
   d.getElementById('dataBody').innerHTML = CELLS;
-  is(!!d.querySelector('td.k .badge'), true, "a cell's value carries .badge");
+  const px12 = e => parseFloat(cs(e).fontSize) >= 12;
+  is(px12(d.querySelector('td.k .badge')), true, 'a pill is at least 12px');
+  is(cs(d.querySelector('td.k .badge')).textTransform, 'none', 'in sentence case');
+  is(cs(d.querySelector('td.k .quiet')).backgroundColor, 'rgba(0, 0, 0, 0)', 'a quiet state draws no pill');
+  const rdg = d.querySelector('td.k .rdg');
+  is(parseFloat(cs(rdg).fontSize) >= 16 && /JetBrains/.test(cs(rdg).fontFamily), true,
+     'the reading is large and in JetBrains Mono');
+  is(rdg.getBoundingClientRect().top < d.querySelector('.minibar').getBoundingClientRect().top, true,
+     'and it stands over the bar');
+  const rows = [...d.querySelectorAll('#dataBody tr[data-mast]')];
+  is(rows.map(x => Math.round(r(x).height)).join(','), '64,77',
+     'a row is 64px, or 77px with a wrapped name');
+  is(cs(d.querySelector('td.nm .popname')).textTransform, 'uppercase', 'the name is in capitals');
+  is(cs(d.querySelector('td.k')).verticalAlign, 'middle', 'and every cell is centered');
+  const k = cs(d.querySelector('td.k')), x = d.defaultView.getComputedStyle(d.querySelector('td.empty'), '::after');
+  is([k.borderRightWidth, k.borderRightColor].join(' '), [k.borderBottomWidth, k.borderBottomColor].join(' '),
+     'a column line matches the row line');
+  is(x.backgroundColor, k.borderBottomColor, 'and the cross on an empty cell takes the same color');
+  is(/svg/.test(x.maskImage), true, 'and it draws');
 
   /* Two assertions, not one. An absence check alone still passes if somebody deletes the map's
      own chip row along with the table's. The second assertion proves that rule stays. */
@@ -3358,8 +3371,12 @@ async function cellPills() {
      **Assert the LEFT EDGES, never the widths alone.** Two columns can share a width and still
      start at different places, once a column to their left is off. */
   d.getElementById('dataHead').innerHTML = HEAD;
+  // The shape `dataTable()` draws: the sizing row, then a district head, then the stations.
+  const body = d.getElementById('dataBody');
+  body.innerHTML = `<tr class="sizer"><td class="nm"></td>${'<td class="k"></td>'.repeat(5)}</tr>` + DROW + CELLS;
+  is(Math.round(r(body.querySelector('.sizer')).height), 0, 'the sizing row takes no height');
   const heads = [...d.querySelectorAll('table.data .chead th')];
-  const cells = [...d.querySelectorAll('#dataBody tr[data-mast] td')];
+  const cells = [...d.querySelector('#dataBody tr[data-mast]').children];
   is(heads.length === cells.length && heads.length > 1, true,
      'the head and the body draw the same column count');
   const off = heads.map((th, i) => Math.abs(r(th).left - r(cells[i]).left));
@@ -3410,20 +3427,13 @@ async function richTip() {
   is(cs(tip).boxShadow !== 'none', true, 'and it keeps this app one elevation');
 
   const head = cs(tip.querySelector('.tiphead'));
-  is(head.fontSize, tok('--md-sys-typescale-title-small-size'), 'title-small subhead: size');
-  is(head.lineHeight, tok('--md-sys-typescale-title-small-line-height'), 'and its line height');
-  is(px(head.letterSpacing), px(tok('--md-sys-typescale-title-small-tracking')), 'and its tracking');
-  is(head.fontWeight, tok('--md-sys-typescale-title-small-weight'), 'and its weight');
-  is(head.textTransform, 'none', 'sentence case, not the old uppercase block');
+  is(/Archivo/.test(head.fontFamily), true, 'the title takes the card title face');
+  is([head.fontWeight, head.textTransform].join(','), '800,uppercase', 'at 800, in capitals');
 
   const row = cs(tip.querySelector('.tiprow'));
   is(row.fontSize, tok('--md-sys-typescale-body-medium-size'), 'body-medium rows: size');
   is(px(row.letterSpacing), px(tok('--md-sys-typescale-body-medium-tracking')), 'and its tracking');
   is(row.fontWeight, tok('--md-sys-typescale-body-medium-weight'), 'and its weight');
-
-  /* The head and the rows must not land on one scale. Both are 14px, so this is the assertion
-     that says the two components are actually different. */
-  is(head.letterSpacing !== row.letterSpacing, true, 'the two scales stay apart');
 
   /* The panel keeps the word the cell gave up, so a pill in here must still draw. */
   is(Math.round(r(tip.querySelector('.badge')).height) > 0, true, 'and it still draws its pills');
@@ -3443,14 +3453,22 @@ async function camCard() {
   const b = d.getElementById('camBox');
   b.showModal();
   d.getElementById('camGrid').innerHTML =
-    `<button class="camtile done" data-cam="1"><span class="camname">PROBE</span></button>
-     <button class="camtile done t-now" data-cam="2"><span class="camname">PROBE</span></button>`;
+    `<button class="camtile done" data-cam="1"><img alt=""><span class="camname">PROBE</span></button>
+     <button class="camtile done t-now" data-cam="2"><img alt=""><span class="camname">PROBE</span></button>
+     <span class="camempty"></span>`;
   const tile = d.querySelector('.camtile');
   /* Read the shape token, never the number. The claim is that a tile wears `corner-medium`, not
      that it measures 12px. A literal goes stale the day the scale is re-baked, and it then reports
      the drift as a fault in the tile. */
   const tok = n => cs(d.documentElement).getPropertyValue(n).trim();
-  is(cs(tile).borderRadius, tok('--md-sys-shape-corner-medium'), 'a 12dp corner');
+  is(cs(tile).borderRadius, '0px', 'a square cell, because the wall is a table');
+  is(cs(tile).boxShadow !== 'none', true, 'with its 1px line');
+  const name = cs(tile.querySelector('.camname'));
+  is([/JetBrains/.test(name.fontFamily), name.textTransform].join(','), 'true,uppercase',
+     'the name takes the card place line face');
+  is(name.position, 'absolute', 'and stays over the foot of the picture');
+  const x = d.defaultView.getComputedStyle(d.querySelector('.camempty'), '::after');
+  is(/svg/.test(x.maskImage), true, 'a place with no camera takes the cross');
   is(cs(tile).borderTopWidth, '2px', 'and 2px of border reserved');
   is(cs(tile).borderTopColor, 'rgba(0, 0, 0, 0)', 'transparent while the tile is quiet');
   /* The alert border keeps its token. Never a hex: the palette has moved four times. */

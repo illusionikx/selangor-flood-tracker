@@ -779,6 +779,8 @@ order that file holds them. A trap names itself here, and the file states the ev
 - A sticky row cannot leave its header's box, so the header steps out of the layout.
 - A canvas over the map rides a zoom from the view it was drawn for, and redraws after it.
 - The phone search view cannot depend on the field's focus.
+- Only the name can make a table row taller.
+- The table body needs its sizing row.
 
 ## Conventions
 
