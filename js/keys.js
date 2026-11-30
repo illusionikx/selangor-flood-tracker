@@ -216,8 +216,9 @@ document.addEventListener('keydown', e => {
     const cols = getComputedStyle(t.parentElement).gridTemplateColumns.split(' ').length;
     return travel(e, '#camGrid .camtile', cols);
   }
-  // The kinds menu holds checkboxes, which the browser gives no arrow travel of their own.
-  if (t.matches('#kindMenu input')) return travel(e, '#kindMenu input');
+  // The kinds menu holds checkboxes under one button, and the browser gives them no arrow travel.
+  const KINDMENU = '#kindAll, #kindMenu input';
+  if (t.matches(KINDMENU)) return travel(e, KINDMENU);
 });
 
 /* The alert list is rebuilt on every poll, and a focused row is destroyed with it. Focus falls to

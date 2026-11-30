@@ -399,9 +399,14 @@ function counts() {
      how much of it is off. `Sensors` alone is the whole set drawing, which needs no number. */
   const off = Object.keys(marks).filter(k => !shown(k)).length;
   el('kindChipLabel').textContent = off ? `Sensors · ${off} off` : 'Sensors';
+  const all = el('kindAll');
+  all.querySelector('span').textContent = off ? 'Show all' : 'Hide all';
+  all.querySelector('.glyph').className = `glyph i i-${off ? 'visibility' : 'visibility_off'}`;
   /* The class the row's own fill reads. Chromium does not restyle a `:has(input:checked)` subject
      when a script changes the checkedness, and these boxes are written from `PREFS.layers` at build
      time — see `setBox()` in js/util.js for the same repair on the chips. */
-  for (const cb of document.querySelectorAll('#layers input'))
+  for (const cb of document.querySelectorAll('#layers input')) {
+    cb.checked = shown(cb.dataset.kind);
     cb.closest('.mi').classList.toggle('on', cb.checked);
+  }
 }

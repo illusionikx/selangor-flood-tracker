@@ -782,6 +782,15 @@ document.querySelectorAll('#layers input').forEach(cb => cb.onchange = () => {
   render();
 });
 
+/* One press for the whole set. It hides all when every kind draws, and shows all when one does not.
+   `counts()` in render.js writes the boxes and the words back from the preference. */
+el('kindAll').onclick = () => {
+  const on = Object.keys(KINDS).some(k => PREFS.layers[k] === false);
+  for (const k of Object.keys(KINDS)) PREFS.layers[k] = on;
+  save();
+  render();
+};
+
 // --- filters & heatmap controls ------------------------------------------------------------------
 
 /* The two heatmaps are **one** choice, so they are stored as one preference: `'water'`, `'rain'` or
@@ -1146,10 +1155,32 @@ document.addEventListener('toggle', e => {
 
 // --- tap-to-open popovers (touch has no hover) -----------------------------------------------------
 
-document.querySelectorAll('.info').forEach(info => info.onclick = e => {
-  e.stopPropagation();
-  info.classList.toggle('open');
+/* The room between the chip row and the glyph, less the panel's own 8px gap and 8px of air. It is
+   measured on each open, because the chip row and the legend both change height. */
+function fitTip(info) {
+  const room = info.getBoundingClientRect().top - el('mapchips').getBoundingClientRect().bottom - 16;
+  info.querySelector('.tip').style.maxHeight = `${Math.max(0, room)}px`;
+}
+document.querySelectorAll('.info').forEach(info => {
+  for (const type of ['pointerenter', 'focusin']) info.addEventListener(type, () => fitTip(info));
+  info.onclick = e => {
+    e.stopPropagation();
+    // A press inside the panel must not shut it.
+    if (e.target.closest('.tip')) {
+      const to = e.target.closest('[data-heat]')?.dataset.heat;
+      if (!to) return;
+      info.classList.remove('open');
+      /* The heat chip's own radio, so one handler writes the preference, saves and repaints. */
+      el(to).click();
+      // A keyboard press loses its place when this legend section leaves, so it moves to the other.
+      if (e.detail === 0) el(to === 'heat' ? 'lgWater' : 'lgRain').querySelector('.info').focus();
+      return;
+    }
+    fitTip(info);
+    info.classList.toggle('open');
+  };
 });
+addEventListener('resize', () => document.querySelectorAll('.info.open').forEach(fitTip));
 // There is no separate dot any more — see index.html. The mark itself now carries `tabindex="0"`.
 // It is the same 24px target that opens the diagnostics on a tap, the same shape `.info` uses.
 const netMark = document.querySelector('#brand .mark');
