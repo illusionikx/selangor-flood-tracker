@@ -3022,6 +3022,16 @@ async function mobileTargets() {
   is(box.scrollWidth <= box.clientWidth, true, 'the player does not scroll sideways at 360px');
   is(cs(box).touchAction, 'manipulation', 'a double tap on the player does not zoom');
   is(Math.round(r(d.getElementById('tlscrub')).height), 44, 'the scrubber is 44px to the touch');
+  const back = r(box.querySelector('.dclose'));
+  is([Math.round(back.width), Math.round(back.height)].join(','), '48,48', 'the back button is 48px');
+  /* No timeline runs here, so one chip is made by hand to read its tap area. */
+  const chip = d.querySelector('.tlranges').appendChild(d.createElement('button'));
+  chip.className = 'tlr';
+  chip.textContent = '24 h';
+  const area = getComputedStyle(chip, '::after');
+  is(area.top, area.bottom, 'a range chip tap area is centred on the chip');
+  is(Math.round(parseFloat(area.height)), 48, 'and is 48px tall');
+  chip.remove();
   box.close();
   tl.hidden = was;
 

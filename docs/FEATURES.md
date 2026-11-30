@@ -21502,7 +21502,7 @@ These fixes come from the mobile pass of the brand audit.
 
 **Auto theme reads the device on each return.** A home-screen app on iOS can miss the `matchMedia` event in the background. `url(#darkground)` renders in Playwright WebKit, so there is no fallback filter.
 
-**Camera viewer targets.** On a touch screen or a window under 601px, the six buttons are 48px. Each range chip takes a 48px tap area, and the scrubber thumb takes 44px. A double tap on the viewer does not zoom. At 360px the viewer is 8px from each side of the window.
+**Camera viewer targets.** On a touch screen or a window under 601px, the back button and the six player buttons are 48px. Each range chip takes a 48px tap area, and the scrubber thumb takes 44px. A double tap on the viewer does not zoom. At 360px the viewer is 8px from each side of the window.
 
 **A new service worker reloads the page once.** The app also asks for a new worker on each return, because an open app never navigates. A first visit does not reload.
 

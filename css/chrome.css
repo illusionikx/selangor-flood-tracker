@@ -4106,6 +4106,8 @@ body.side #side { display: flex; }
    The overlay shape is for a mouse and keeps the small bar. */
 @media not all and (hover: hover) and (min-width: 601px) {
   #tl .icon { flex: none; width: 48px; height: 48px; }
+  /* The back button too. The margins grow by 4px with it, so the arrow does not move. */
+  #lightbox .modalhead .dclose { width: 48px; height: 48px; margin: -12px 0 -12px -14px; }
   /* A line too narrow for the six buttons wraps them. It never shrinks them. */
   .tlleft { flex-wrap: wrap; justify-content: center; max-width: 100%; }
   /* The player shrinks to the picture. A small or missing picture left it narrower than the row of
@@ -4114,10 +4116,9 @@ body.side #side { display: flex; }
   /* 12px, so a range chip's 48px area does not reach the row of buttons over it. */
   #tl .tlctl { gap: 12px; }
   .tlr { position: relative; }
-  .tlr::after {
-    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 48px;
-    transform: translateY(-50%);
-  }
+  /* Equal negative `top` and `bottom`, with no transform, so the computed values show the area
+     centred on the chip. A transform leaves them reading as if the area hangs under it. */
+  .tlr::after { content: ''; position: absolute; inset: calc((100% - 48px) / 2) 0; }
   /* **The thumb is 44px to the touch and 13px to the eye.** iOS drags a range by its thumb alone, so
      the thumb itself has to be the target, and the gradient paints the small disc inside it.
      A thumb's centre stops 22px inside the input. So the painted rail and the alert spans start and
