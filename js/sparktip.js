@@ -19,9 +19,10 @@ const FINE = matchMedia('(hover: hover) and (pointer: fine)');   // a mouse, and
 let tip;                 // the readout itself, made on first use and then moved around
 let last, pts;           // the graph it is currently reading, and that graph's parsed samples
 let xh;                  // the crosshair, which lives inside whichever graph is being read
-/* True while the last input was a finger or a pen. It starts true on a touch screen, so a view opened
-   by its address, which focuses its Back button, shows no label either. */
-let touched = !FINE.matches;
+/* True while the last input was a key that MOVES focus. A label on focus is for a reader walking the
+   controls. A view that opens and focuses its Back button is not that reader, however it was
+   opened, and `:focus-visible` matches there too. */
+let walking = false;
 const CONTROL = 'a, button, input, label, summary, [role="button"]';
 
 /* A popover rather than a plain fixed div, for one reason: the table draws its graphs inside
@@ -137,8 +138,8 @@ addEventListener('pointermove', show);
 // Touch has no hover, and a graph is exactly the kind of thing a thumb wants to drag along: a tap
 // reads one sample, a drag scrubs, letting go puts the readout away.
 addEventListener('pointerdown', show);
-addEventListener('pointerdown', e => { touched = e.pointerType === 'touch' || e.pointerType === 'pen'; }, true);
-addEventListener('keydown', () => { touched = false; }, true);
+addEventListener('pointerdown', () => { walking = false; }, true);
+addEventListener('keydown', e => { walking = /^(Tab|Arrow|Home|End)/.test(e.key); }, true);
 /* A label is the opposite case: a tap on it is a request to read it, so letting go must not take it
    away again. It stays until the next press lands somewhere else, which reaches `show()` and finds
    nothing to name. */
@@ -151,7 +152,7 @@ addEventListener('pointercancel', hide);
    focus both, and for a way to dismiss the label without moving focus, which is Escape. `:focus-visible`
    keeps a pointer press from opening it twice, because `pointerdown` already did. */
 addEventListener('focusin', e => {
-  if (!touched && e.target.matches?.(':is([data-tip], [data-key]):focus-visible')) show(e);
+  if (walking && e.target.matches?.(':is([data-tip], [data-key]):focus-visible')) show(e);
 });
 addEventListener('focusout', hide);
 addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });

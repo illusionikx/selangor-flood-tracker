@@ -200,6 +200,11 @@
    for the reason that pane states: a rounded tint under a straight divider reads as a button in a
    box. A ⋮ in the row keeps the trailing slot, so the chevron follows it rather than splitting the
    free space with it. */
+/* The row's state layer keeps its 4px and reaches past the card's edge, so the glyph itself stands on
+   the title's edge. The rows under a head give up their own 4px for the same line. The divider is
+   the section's border, so it starts on that edge too, which is M3's inset divider. */
+#sideBody .sensorhead { margin-inline: -4px; }
+#sideBody .sbody > li, #sideBody .sensor > :is(.place, .muted) { padding-inline: 0; }
 summary.sensorhead { list-style: none; cursor: pointer; }
 summary.sensorhead::-webkit-details-marker { display: none; }
 summary.sensorhead:hover { background: color-mix(in srgb, var(--on-surface) var(--m3-state-hover), transparent); }
