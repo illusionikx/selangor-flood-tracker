@@ -21658,3 +21658,30 @@ and draws the map again. `counts()` in `js/render.js` writes the words, the glyp
 from the preference. `shown()` in `js/map.js` now reads the preference too. It read the box, so the
 new row saved a change that the map did not draw. The sensor kinds do not change the heatmap, by the
 same decision as before: a hidden river kind does not dim the water wash.
+
+## The legend info popovers show a diagram (2026-11-30)
+
+Each popover shows one line drawing and a color key of four rows. The drawing replaces the heading and
+the bullet list. The sources are `branding/review/legend-diagrams/legend-water.svg` and
+`legend-rain.svg`, and Yati approved them. `index.html` holds each drawing inline, so `currentColor`
+follows the theme. No new file is served, and the Content-Security-Policy did not change.
+
+The dropped detail moved to the Heatmap section of Help.
+
+The panel is 392px wide above 600px. Below 600px it takes the width of the map card less 12px on
+each side, and the drawing scales down. The panel now stands above the whole legend, not above the
+info button, and `#mapfoot` is its containing block.
+
+The label for item 07 of the water drawing changed from "OVERLAP: HIGHER ONE SHOWS" to "OVERLAP:
+NEVER ABOVE THE HIGHEST". Nearby stations add in part, and the result never goes above the highest one.
+
+Trade-offs the owner accepted:
+
+- The water drawing and key say that "Flooded" is water over the banks. The code paints that class
+  only where a flood gauge has water over its warning mark. A river over its banks does not paint it.
+- Some words in the drawings have no source in the code. They are the advice (keep watch, get ready
+  to move, move now) and the rain effects (puddles, full drains, flash floods). The sensor hardware
+  (level sensor, 200 mm funnel, tipping bucket) also has none. The app does not measure these.
+- At a 360px viewport the labels are about 6px high. A reader must zoom to read them with comfort.
+- The labels in a drawing are not read by a screen reader. The `aria-label` of the drawing and the
+  color key give the facts.

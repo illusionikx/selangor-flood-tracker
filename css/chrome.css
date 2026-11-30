@@ -2922,38 +2922,48 @@ body:has(#wxLayer:checked) :is(#heatChip, #kindChip, #alertChip, #favChip) { dis
    while the scale was one line. On the three-line card that pushed it away from the title it
    explains. Its panel stays on screen either way: measured at 360px, the panel ends at 311px beside
    the title and at 326px on the far edge. */
-.info { position: relative; color: var(--muted); cursor: help; }
+.info { color: var(--muted); cursor: help; }
 .info > .i { font-size: 16px; display: block; }
-/* **It opens toward the map, not toward the window edge.** It used to hang off `right: -8px`, so a
-   244px panel ran leftward from the glyph. The glyph sits near the map's leading edge now, so the
-   panel runs off that edge unless it leads on it. It leads on the same edge the legend does, and
-   `max-width` is the floor for a phone too narrow to hold 244. */
-/* **The panel never leaves the map card.** `fitTip()` in js/ui.js writes `max-height`, the room
-   between the chip row and the glyph, and the panel scrolls inside it. */
+/* **The panel's containing block is `#mapfoot`, so `.info` is not positioned.** The panel holds a
+   diagram drawn for 360px, and a panel that led on the glyph ran off a phone. It leads on the map
+   card's own inset now and stands above the whole legend. `max-width: 100%` is the card less that
+   inset. Below 600px it takes all of it, and the diagram scales down.
+   **The panel never leaves the map card.** `fitTip()` in js/ui.js writes `max-height`, the room
+   between the chip row and the legend, and the panel scrolls inside it. */
 .info .tip {
-  position: absolute; z-index: 401; bottom: calc(100% + 8px); left: -8px; width: 280px;
-  max-width: calc(100vw - var(--map-l) - 24px);
+  position: absolute; z-index: 401; bottom: calc(100% + 8px); left: 0;
+  width: 392px; max-width: 100%;
   box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
   padding: 12px 14px; border-radius: 12px; cursor: auto;
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--md-sys-typescale-body-medium-line-height);
   font-weight: 400;
   background: var(--surface); color: var(--on-surface); box-shadow: var(--shadow);
+  /* The shapes in a diagram that hide the lines behind them fill with `--bg`. */
+  --bg: var(--surface);
   opacity: 0; visibility: hidden; transition: opacity .12s, visibility .12s;
+}
+/* On a phone `#mapfoot` also gives up the zoom column, so the width comes off the map card itself. */
+@media (max-width: 599.98px) {
+  .info .tip { width: calc(100vw - var(--map-l) - var(--map-r) - 24px); max-width: none; }
 }
 .info:hover .tip, .info:focus-visible .tip, .info:has(:focus-visible) .tip, .info.open .tip {
   opacity: 1; visibility: visible;
 }
-/* The 8px between the glyph and its panel would drop the hover, and a mouse could never reach the
-   panel to scroll it or to press its button. */
-.info:hover::after { content: ''; position: absolute; bottom: 100%; left: -8px; width: 40px; height: 10px; }
-.info .tip b { display: block; margin-bottom: 8px; }
-.info .tip ul { display: grid; gap: 4px; margin: 0; padding: 0 0 0 18px; }
-/* A class bullet takes its swatch in place of the dot. `js/heat.js` paints it. */
-.info .tip .swatched { list-style: none; position: relative; }
-.info .tip .sw {
-  position: absolute; left: -17px; top: 4px; width: 12px; height: 12px; border-radius: 3px;
+/* The gap between the glyph and its panel would drop the hover, and a mouse could never reach the
+   panel to scroll it or to press its button. This strip spans the gap and the legend's title line. */
+.info:hover::after { content: ''; position: absolute; left: 0; width: 100%; bottom: calc(100% - 24px); height: 32px; }
+/* Each diagram is inline SVG, so `currentColor` follows the theme. The text rule stands here and
+   not in the SVG, because a `<style>` inside inline SVG reaches the whole page. */
+.info .tip svg { display: block; width: 100%; height: auto; }
+.info .tip svg text {
+  font-family: "JetBrains Mono", Consolas, monospace; font-size: 7.2px;
+  fill: currentColor; letter-spacing: .04em;
 }
+.info .tip .tipkey { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.info .tip .tipkey li { display: flex; gap: 8px; }
+/* `js/heat.js` paints the swatch from the legend's own classes. */
+.info .tip .sw { flex: none; width: 12px; height: 12px; margin-top: 4px; border-radius: 3px; }
 .info .tip .textbtn { margin: 4px 0 0 -12px; }
 
 /* --- the supporting pane ---------------------------------------------------------------------- */

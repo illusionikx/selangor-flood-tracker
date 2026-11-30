@@ -1155,10 +1155,10 @@ document.addEventListener('toggle', e => {
 
 // --- tap-to-open popovers (touch has no hover) -----------------------------------------------------
 
-/* The room between the chip row and the glyph, less the panel's own 8px gap and 8px of air. It is
-   measured on each open, because the chip row and the legend both change height. */
+/* The room between the chip row and the map's foot, which holds the legend, less the panel's own 8px
+   gap and 8px of air. It is measured on each open, because both boxes change height. */
 function fitTip(info) {
-  const room = info.getBoundingClientRect().top - el('mapchips').getBoundingClientRect().bottom - 16;
+  const room = el('mapfoot').getBoundingClientRect().top - el('mapchips').getBoundingClientRect().bottom - 16;
   info.querySelector('.tip').style.maxHeight = `${Math.max(0, room)}px`;
 }
 document.querySelectorAll('.info').forEach(info => {
