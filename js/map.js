@@ -583,6 +583,14 @@ export const siteMark = new Map();
 
 export const shown = k => document.querySelector(`#layers input[data-kind="${k}"]`)?.checked;
 
+/* How close two marks stand before the ground counts as crowded and the quiet ones become dots.
+   Screen pixels, two bands: city and state. **24 and 18 since 2026-09-14, and they were 34 and 26.**
+   A reader asked for less clustering on the day the station pins grew to a 26.8px disc. The cost is
+   overlap: two pins 18 to 27px apart draw one disc over the edge of the other. Both still take a
+   press, because the hit test picks the nearer middle.
+   M-R2 deleted it for a pure overlap test, and the repository owner restored it on 2026-11-30,
+   because the overview grew busy. */
+const CLUSTER_R = z => (z >= 13 ? 18 : 24);
 /* **NOTHING CLUSTERS FROM ZOOM 15, WHICH IS THE MAP'S OWN CEILING.** The repository owner asked for
    that on 2026-09-03. Measured before it: 6 markers of 460 still merged at 15 on the radius alone,
    and the 15 densest views drew 11 chips between them. It reads as the first UNCLUSTERED zoom, which
@@ -590,7 +598,7 @@ export const shown = k => document.querySelector(`#layers input[data-kind="${k}"
    docs/VERIFY.md for the sweep. */
 const UNCLUSTER_Z = 15;
 
-export const pins = new PinLayer({ off: UNCLUSTER_Z }).addTo(map);
+export const pins = new PinLayer({ radius: CLUSTER_R, off: UNCLUSTER_Z }).addTo(map);
 
 /* **The selected pin stays a DOM marker, and it is the only one left.** `markSel()` swaps that pin
    for a teardrop with its own CSS — a size, a red and an anchor at its tip — and none of that is

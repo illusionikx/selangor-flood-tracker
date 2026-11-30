@@ -21555,3 +21555,46 @@ These changes come from the iOS home-screen review and the mobile pass of the br
 
 **Tests.** `m3-check.html` asserts the five bar items, the leading lockup and the collapsing card bar. `title-test.html` asserts the lockup position. `paint-check.html` asserts the one-line chip row and its fade.
 
+## Calm map and smoother zoom (2026-11-30)
+
+M-R2 made a quiet station a dot only where its full pin would cover another. Most quiet stations stayed full pins, and the overview was busier than before. The repository owner decided that mark size follows the crowding on screen, never the zoom level.
+
+**Three mark sizes.** A quiet station counts the other stations within `radius(z)`, which is 24px, and 18px from zoom 13. With none it keeps the full pin. With 1 or 2 it is a 9px dot. With 3 or more it is a 5px dot with no edge and no shadow. The zoom steps of M-R2 are gone. A red, amber or rising station always keeps its full pin. A favorite keeps its pin unless the pin would cover one of those. From zoom 15 every station is a full pin.
+
+**Why the zoom lagged.** On the +/- buttons and the wheel, both canvases followed the tiles during the animation. Then the pins drew twice, on `zoomend` and on `moveend`. Then the heat field rebuilt in the same task as the new tiles. On a pinch, neither canvas moved at all, because a pinch fires `zoom` and no `zoomanim`.
+
+**The repair.** Each canvas keeps the view it was drawn for, and takes a transform from that view on `zoomanim`, `zoom` and `viewreset`. The redraw runs once after `moveend`, and the scaled picture stays on screen until then. The pins redraw in the next frame. The heat field waits for that frame to paint, because it is too slow to build inside it.
+
+**Each canvas takes its own graphics layer** (`will-change: transform`), because a pinch now scales both at every step.
+
+**Marks on live data, 480 stations.** The M-R2 column counts full pins.
+
+| Zoom | M-R2 full | Full | 9px dot | 5px dot |
+|---|---|---|---|---|
+| 9 | 76 | 29 | 32 | 418 |
+| 10 | 147 | 63 | 87 | 329 |
+| 11 | 256 | 144 | 199 | 136 |
+| 12 | 349 | 273 | 165 | 41 |
+| 13 | 406 | 389 | 90 | 0 |
+
+**Frames, parts together.** One gesture of four button zooms, four wheel zooms and two pinches, on a test-mode flood. A 390px window in headed Chrome with the CPU slowed 4 times. Three runs each way, alternating, medians. The old code is the main branch before this change.
+
+| Measure | Before | After |
+|---|---|---|
+| Frames | 522 | 527 |
+| 95th percentile frame | 50 ms | 67 ms |
+| Blocked main thread | 3392 ms | 2560 ms |
+| Pin redraws | 20 | 10 |
+| Heat redraws | 10 | 10 |
+
+**The canvases against the tiles.** On a pinch, 192 of 286 frames showed a canvas more than a tenth of a zoom level away from the tiles. Now none do. Each canvas stays within 0.6px of its ground point, also with the fingers down. The record came from timers in the page, not from the Performance panel.
+
+**The 95th percentile is worse.** One long frame at the end of a zoom is now two shorter ones: the pins, then the wash. The machine had other load, and runs of one build differed widely, so read a single figure with care.
+
+**Trade-offs accepted.**
+- The wash sharpens a moment after the tiles.
+- During a zoom the dots and pins scale with the map, and then take their new sizes at once.
+- A pinch outward shows no wash past the old padded edge until the fingers lift.
+- Two full pins 18 to 27px apart can draw one disc over the edge of the other.
+
+**Not built.** A cached heat field for each zoom.

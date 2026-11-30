@@ -253,22 +253,66 @@ const SoftHeat = L.HeatLayer.extend({
      Fixed here rather than in `vendor/leaflet-heat.js`, so the vendored file stays a vendored file
      and the three patches in it stay the only edits to it. `heatScale()` states the same rule from
      the other side, with `map.hasLayer()`. */
-  redraw() { return this._map ? L.HeatLayer.prototype.redraw.call(this) : this; },
+  redraw() { if (this._map) this._later(); return this; },
 
   /* The canvas goes in the `heat` pane, under the place names, and not in `overlayPane`. These are
      the vendored `onAdd()` and `onRemove()` with that one pane changed. See the pane in js/map.js. */
   onAdd(map) {
     this._map = map;
     if (!this._canvas) this._initCanvas();
+    // The vendored canvas scales about its middle. `_ride()` places its corner, as Leaflet does.
+    this._canvas.style.transformOrigin = '0 0';
     map.getPane('heat').appendChild(this._canvas);
-    map.on('moveend', this._reset, this);
-    if (map.options.zoomAnimation && L.Browser.any3d) map.on('zoomanim', this._animateZoom, this);
+    map.on('moveend', this._later, this);
+    map.on('zoom viewreset', this._follow, this);
+    if (map.options.zoomAnimation && L.Browser.any3d) map.on('zoomanim', this._anim, this);
     this._reset();
   },
   onRemove(map) {
     map.getPane('heat').removeChild(this._canvas);
-    map.off('moveend', this._reset, this);
-    if (map.options.zoomAnimation) map.off('zoomanim', this._animateZoom, this);
+    map.off('moveend', this._later, this);
+    map.off('zoom viewreset', this._follow, this);
+    map.off('zoomanim', this._anim, this);
+    this._queued = false;
+    this._at0 = null;
+  },
+
+  /* **The wash rides the map through a zoom, as the pins do.** `_at0` is the ground point under the
+     canvas corner and the zoom it was drawn for. The vendored transform assumed the picture matched
+     the current view, and nothing moved the canvas during a pinch. */
+  _anim(e) { this._ride(e.center, e.zoom); },
+  _follow() { this._ride(this._map.getCenter(), this._map.getZoom()); },
+  _ride(center, zoom) {
+    const m = this._map, at = this._at0;
+    if (!m || !at) return;
+    L.DomUtil.setTransform(this._canvas, m._latLngToNewLayerPoint(at.latlng, zoom, center),
+      m.getZoomScale(zoom, at.zoom));
+  },
+
+  /* **The field is too slow to build inside the zoom, so it waits until the new tiles are painted.**
+     A frame, then a task: the frame lets the view settle, and the task runs after that paint. The old
+     wash stays on screen, scaled, until then. A zoom already animating sends its own `moveend`. */
+  _later() {
+    if (this._queued) return;
+    this._queued = true;
+    requestAnimationFrame(() => setTimeout(() => {
+      if (!this._queued) return;
+      this._queued = false;
+      if (this._map && !this._map._animatingZoom) this._reset();
+    }));
+  },
+
+  /* The padded canvas of PATCH 3 in vendor/leaflet-heat.js, placed and painted in one task, so no
+     frame shows it empty or out of place. */
+  _reset() {
+    const m = this._map;
+    if (!m) return;
+    const pad = this._pad(), size = m.getSize().add(pad.multiplyBy(2));
+    this._at0 = { latlng: m.containerPointToLatLng([-pad.x, -pad.y]), zoom: m.getZoom() };
+    L.DomUtil.setTransform(this._canvas, m.containerPointToLayerPoint([-pad.x, -pad.y]), 1);
+    if (this._heat._width !== size.x) this._canvas.width = this._heat._width = size.x;
+    if (this._heat._height !== size.y) this._canvas.height = this._heat._height = size.y;
+    this._redraw();
   },
 
   setDry(latlngs) { this._dry = latlngs; return this.redraw(); },
