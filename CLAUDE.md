@@ -775,6 +775,8 @@ order that file holds them. A trap names itself here, and the file states the ev
 - iOS drags a range input by its thumb alone.
 - A dialog focuses its first button after a tap, and `:focus-visible` can match it.
 - A measure that runs once can run while the box has no size or no font.
+- A swipe cannot be tested with `Input.synthesizeScrollGesture` in headless Chrome.
+- A sticky row cannot leave its header's box, so the header steps out of the layout.
 
 ## Conventions
 
@@ -955,8 +957,11 @@ order that file holds them. A trap names itself here, and the file states the ev
   2026-09-15 it became the zoom control's first cell, above the plus, at every width. `js/locate.js`
   builds it there. The bar's location item went the same day, and a press opens no card below 600px.
   **`--top-chips` is the row's height plus its gap**, and `#toast`, `#pills` and the docked search
-  all start under it. A row that scrolled sideways would hide chips with nothing on screen to say
-  they exist.
+  all start under it. The height is measured without the row's padding.
+  **Below 600px the row is one line that scrolls sideways, since M-R2**, on the repository owner's
+  decision of 2026-11-30. That reverses the wrapping rule. A fade on the trailing edge says that more
+  chips follow, and `js/ui.js` drops it at the end of the scroll. The row takes the pointer there, so
+  a swipe from a gap scrolls it.
   **It is MEASURED by a `ResizeObserver` on the row, and two literals held it before.** One row on a
   desktop and two on a phone. How many lines the row takes depends on the LIVE payload: `On alert ·
   63` is three digits wider than `On alert · 1`, and at 360px that alone pushes the chips onto a
@@ -1405,8 +1410,10 @@ comes one `.sensor` section per sensor, each headed by its glyph and kind. A pla
   key and the heat weight all read it. Do not hand-copy the stops — `table.js` did, and its sort and
   its bar then disagreed.
 - **NO MARK ON THIS MAP HIDES A STATION, SINCE 2026-11-18.** The count chip is deleted. A quiet
-  station on crowded ground draws as a 9px dot in its pin's own color. A station on alert, one
-  forecast to rise and a favorite keep the full pin. Zoom 15 draws no dot. See "Crowded stations
+  station on crowded ground draws as a dot in its pin's own color: 5px up to zoom 9, 7px at 10 and
+  11, and 9px from 12. Pins are placed red, amber, rising, favorite, then quiet. A red, amber or
+  rising station always keeps its full pin. A favorite becomes a dot with its heart only where its
+  pin would cover one of those. Zoom 15 draws no dot. See "Crowded stations
   draw as dots" in `docs/FEATURES.md`.
 - **The station pins and the dots are painted on ONE canvas, by `js/pins.js`.** Every pin
   was a `divIcon` until 2026-09-03, and Leaflet.markercluster grouped them. Measured over one

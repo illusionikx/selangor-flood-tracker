@@ -108,8 +108,10 @@ body:not(.ready) #map { transition: none; }
    That matches the alignment the trailing edge already kept with the map's right edge. */
 header {
   position: absolute; z-index: 600; top: 0; left: 0; right: 0; height: var(--hdr);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; align-items: center; justify-content: flex-start;
   background: var(--surface);
+  /* The lockup leads the bar, 16px in, since M-R2. */
+  padding-left: 16px;
   /* `--hdr` holds the top safe area, so the bar's content sits under an iPhone's status bar. The two
      absolute groups take their place from the content box and follow. */
   box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px);
@@ -138,13 +140,7 @@ header {
   header .hactions {
     position: absolute; right: 4px; display: flex; align-items: center;
   }
-  /* **The leading group is the same box on the other edge**, and the same 4px puts its glyph centre
-     28px inside the window. Out of flow for the reason the trailing group is: this bar centres its
-     brand on the WINDOW, so a flex item on either end moves the mark by half its own width. */
-  header .hlead {
-    position: absolute; left: 4px; display: flex; align-items: center;
-  }
-  header :is(.hactions, .hlead) .icon { width: 48px; height: 48px; }
+  header .hactions .icon { width: 48px; height: 48px; }
   /* The mark opens the feed diagnostics. Its box stays 24px, so the lockup does not move, and its
      tap area is 48px. */
   header #brand .mark::after { content: ''; position: absolute; inset: -12px; }
@@ -615,6 +611,11 @@ body.railopen #rail .railbadge { top: -6px; right: -6px; }
   }
   #navbar .navitem[aria-current="page"] .i { color: var(--md-sys-color-on-secondary-container); }
   #navbar .navitem[aria-current="page"] .raillabel { font-weight: 700; }
+  /* More lights its pill while its menu is open, the way Search does for its view. */
+  body:has(#appMenu:popover-open) #navMore .railpill {
+    background: var(--md-sys-color-secondary-container);
+  }
+  body:has(#appMenu:popover-open) #navMore .i { color: var(--md-sys-color-on-secondary-container); }
   /* The search is an action, so it states `aria-expanded` and never `aria-current`. Its pill still
      lights while the search view is open, so the bar says where the reader is. */
   #navFind[aria-expanded="true"] { color: var(--md-sys-color-secondary); }
@@ -2633,6 +2634,25 @@ body.find #findpane { display: flex; flex-direction: column; }
    every press along the top of the map. Each chip takes them back. This is the same pair `#mapfoot`
    states at the other end of the map. */
 #mapchips > * { pointer-events: auto; }
+/* **Below 600px the row is ONE line that scrolls sideways, since M-R2.** It wrapped to two or three
+   rows and took about 120px off a phone map. The fade on the trailing edge says that more chips
+   wait past it, and js/ui.js drops it at the end of the scroll.
+   The row runs the width of the map and pads itself, so a chip scrolls out at the map's own edge.
+   The 8px above and below is room for the shadows and the focus ring, which a scroller clips. */
+@media (max-width: 600px) {
+  #mapchips {
+    left: var(--map-l); right: var(--map-r); top: calc(var(--top-free) - 8px); padding: 8px 12px;
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    /* The row takes the pointer here, or a swipe that starts on a gap scrolls nothing. */
+    pointer-events: auto;
+  }
+  #mapchips::-webkit-scrollbar { display: none; }
+  #mapchips > * { flex: none; }
+  #mapchips.more {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+  }
+}
 /* Every chip up here floats over a basemap, so it carries the panel's tone and this app's one
    elevation. `.chip` alone is transparent, which is right inside a panel and invisible on a map. */
 #mapchips .chip {
@@ -3183,6 +3203,33 @@ body.side #side { display: flex; }
    padding too and two different insets in one sheet is the thing this pass exists to remove. */
 #sideBody {
   flex: 1; overflow: auto; overscroll-behavior: contain; padding: 12px 24px;
+}
+/* **Below 600px a station card's app bar is M3's medium FLEXIBLE one, since M-R2.** The large
+   headline scrolls away with the card, and a one-line small bar stays: back, the name, the actions.
+   The headline returns at the top.
+   `#side` is the scroller here, and the header's own box steps out of the layout, so the row of
+   buttons can stick while the label block under it scrolls. No height changes during a scroll, so
+   nothing jumps. The name in the small bar takes an ellipsis. The full name is at the top. */
+#sideSmall { display: none; }
+@media (max-width: 600px) {
+  #side.collapsing { overflow-y: auto; overscroll-behavior: contain; }
+  #side.collapsing #sideHead { display: contents; }
+  #side.collapsing .apptop {
+    position: sticky; top: 0; z-index: 3; flex: none; background: var(--surface);
+  }
+  #side.collapsing .apflex { flex: none; background: var(--surface); }
+  #side.collapsing #sideBody { flex: none; overflow: visible; }
+  #side.collapsing .apsp { display: none; }
+  #side.collapsing #sideSmall {
+    display: block; flex: 1; min-width: 0; align-self: center;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-family: var(--font-display); font-stretch: 125%; font-weight: 800; font-size: 14px;
+    letter-spacing: .02em; text-transform: uppercase; color: var(--on-surface);
+    opacity: 0; transition: opacity var(--m3-swap);
+  }
+  #side.collapsing.small #sideSmall { opacity: 1; }
+  /* A jump to one sensor lands under the small bar rather than behind it. */
+  #side.collapsing .sensor { scroll-margin-top: 56px; }
 }
 /* `.pophead` leads the body now and holds the region line and the sensor badges. Its name and its ⋮
    went up into the header, so the padding that used to clear them goes with them. */
@@ -4309,7 +4356,9 @@ body.side #side { display: flex; }
    and the two 40px buttons end at 48 and start at 312. `title-test.html` reads that back.
    `header #brand` is one element more specific than the clip rule above, so it wins at any order. */
 @media (min-width: 360px) and (max-width: 600px) {
-  header #brand { width: 164px; font-size: 13px; }
+  /* 200px, against a lockup of 153px. WebKit draws this face wider, and the word clips rather than
+     shrinks, so the box keeps room to spare now that it leads the bar. */
+  header #brand { width: 200px; font-size: 13px; }
   header #brand .word {
     display: inline; position: static; width: auto; height: auto; margin: 0; clip-path: none;
   }
@@ -4326,12 +4375,6 @@ body.side #side { display: flex; }
      difference, so this only has to stop sitting under the ticker's rule. */
   /* Under the pill rather than under a two-row bar. The mark it opens from rides that pill now. */
   #netstats { top: var(--top-free); left: calc(var(--gap) + 12px); }
-  /* **The chip row wraps to two rows at this width, so everything under it clears both.** Four chips
-     need about 440px and a compact map is 360. `--top-chips` is one chip plus its gap above 600px,
-     where the row never wraps. Here it is two chips plus two gaps. With Weather on, only the layer
-     chip draws and this leaves 40px of air over a pill centred on a map, which nothing reads as a
-     fault. A token that follows the real height needs a measurement, and CSS has none to give. */
-  :root { --top-chips: calc(var(--top-free) + 80px); }
   /* **`#locate` draws at this width too, and the navigation bar has no location item.** A reader
      asked for both on 2026-09-15. It hid here from 2026-08-25, while the bar carried the control.
      The cell takes the 44px that css/map.css gives the two zoom links here, so the three stay one

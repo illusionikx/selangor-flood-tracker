@@ -21523,3 +21523,35 @@ These fixes come from the mobile pass of the brand audit.
 **Not tested.** No real iPhone ran this release. The dark map, the safe areas and the ticker after a return need a check on one.
 
 **Tests.** `m3-check.html` gains `mobileTargets()` and the 48px app bar assertions.
+
+## Mobile release M-R2 (2026-11-30)
+
+These changes come from the iOS home-screen review and the mobile pass of the brand audit.
+
+**The bars.** Below 600px the navigation bar has a fifth item, More, which opens Settings, Help and About above it. The mark and `FLOOD WATCH` lead the app bar, 16px in. The theme switch stays on the trailing edge. Under 360px the bar draws the mark alone.
+
+**A station opens at zoom 12, and it was 13.** The neighbors and the river stay in view. A reader who is already closer stays there.
+
+**Dots grow with the zoom.** A quiet station draws a 5px dot up to zoom 9, 7px at 10 and 11, and 9px from 12.
+
+**Pins are placed by priority.** The order is red, amber, rising, favorite and quiet. A red, amber or rising station always keeps its full pin, and red paints over amber. A favorite draws as a dot with its heart where its pin would cover one of those. A quiet station draws as a dot where its pin would cover any placed pin. The grid grouping and its radius are deleted.
+
+**Frames.** A test-mode flood in a 390px window with the CPU slowed 4 times gave these medians over three runs. Frames in one gesture went from 148 to 156. The 95th percentile frame went from 350 ms to 300 ms. One full redraw went from 17.6 ms to 11.6 ms.
+
+**The chip row is one line below 600px.** It scrolls sideways under a fade.
+
+**The station card's app bar collapses below 600px.** The headline scrolls away and a one-line bar stays, with the name in it. The headline returns at the top.
+
+**Trade-offs accepted.**
+- A dot under a pin can be hidden by that pin, as before.
+- A river at its alert mark now keeps a full pin, although it is not on the alert list.
+- The one-line name in the collapsed bar takes an ellipsis.
+- Chips past the edge of a phone need a swipe to reach.
+- The Help legend draws the 9px dot only.
+
+**Help pictures.** The main, viewer and wall pictures are new. The phone main picture has no number for the On alert and Favorites chips, because they are past the edge of the row. The two card pictures stay, because their new run had no weather section.
+
+**Not built.** The collapse above 600px, and for the alert list.
+
+**Tests.** `m3-check.html` asserts the five bar items, the leading lockup and the collapsing card bar. `title-test.html` asserts the lockup position. `paint-check.html` asserts the one-line chip row and its fade.
+

@@ -506,7 +506,7 @@ async function phone() {
   /* `--hdr` is a `calc()` over the top safe area, so `parseFloat` cannot read it. The inset is 0
      here. */
   is(Math.round(r(phoneBar).height), 64, 'phone: --hdr tall, with no safe-area inset');
-  for (const id of ['navMore', 'navTheme']) {
+  for (const id of ['navTheme']) {
     const b = r(d.getElementById(id));
     is([Math.round(b.width), Math.round(b.height)].join(','), '48,48', 'phone: ' + id + ' is a 48px target');
   }
@@ -516,66 +516,29 @@ async function phone() {
       Math.round(VW - r(phoneBar).right)].join(','), '0,0,0',
      'phone: spanning the window from its very top');
   const phoneBrand = r(d.getElementById('brand'));
-  is(Math.abs((phoneBrand.left + phoneBrand.right) / 2 - VW / 2) <= 1, true,
-     'phone: with the brand glyph on the centre line');
+  is(Math.round(phoneBrand.left), 16, 'phone: the lockup leads the bar, 16px in');
   is(d.getElementById('brand').closest('header') !== null, true,
      'phone: and the brand is in the bar, not the rail and not the news pill');
-  /* **The bar's trailing actions, and the overflow menu is the only one in the group.** A reader
-     asked for the More button here on 2026-08-25. It stood in the navigation bar's fifth slot, and
-     that slot went to the location button.
-     **The theme switch LEFT this group the same day, and that reverses what stood here.** It used to
-     travel between the rail and this bar, because the rail is `display: none` at this width and a
-     phone otherwise carried no theme control at all. The picker is three rows in Settings now, so a
-     phone has one, and the switch never leaves the rail. This asserts both halves: the group holds
-     one control, and the switch is not it.
-     **Assert the trailing GLYPH centre, never a button's own edge.** 28px inside the trailing edge
-     is the number every app bar in this app lands a trailing glyph on, and a control that grew
-     would fail a box-edge literal while still being right.
-     **And assert that the group is out of flow.** A flex item on the trailing end pushes a centred
-     title off centre by half its width, which is the whole reason this is positioned. The centre
-     assertion above runs with the group already in the bar, so it covers the outcome. This states
-     the mechanism, so a spacer-based repair fails here rather than silently passing.
-     **`popovertarget` is the whole of the wiring.** A missing attribute draws a button that opens
-     nothing and errors nowhere. */
+  /* **The trailing slot holds the theme switch, and the leading edge holds the lockup, since M-R2.**
+     The overflow menu left this bar for the navigation bar's fifth slot. Assert the trailing GLYPH
+     centre, never a button's own edge: 28px in is where every app bar here lands one. */
   const hact = d.querySelector('header .hactions');
   is(!!hact, true, 'phone: the app bar carries a trailing action group');
-  is(cs(hact).position, 'absolute',
-     'phone: out of flow, so the centred brand never sees it');
+  is(cs(hact).position, 'absolute', 'phone: out of flow, so the lockup never sees it');
   is([...hact.children].map(c => c.id).filter(Boolean).join(','), 'navTheme',
-     'phone: the theme switch alone, on the repository owner\'s instruction of 2026-10-14');
+     'phone: the theme switch alone');
   is(d.getElementById('railApps').closest('header'), null,
      'phone: and the rail keeps its own theme button rather than lending it');
   is(d.getElementById('navTheme').getAttribute('aria-label'),
      d.getElementById('railApps').getAttribute('aria-label'),
      'phone: the two theme buttons state one answer, because one function writes both');
-  is(d.getElementById('navMore').getAttribute('popovertarget'), 'appMenu',
-     'phone: the overflow opens the menu, with no handler to keep in step');
-  is(d.getElementById('apps'), null,
-     'phone: and the old app bar overflow id is gone, never two More buttons at one width');
+  is(d.querySelector('header .hlead'), null, 'phone: no leading action group, the lockup is there');
+  is(d.getElementById('apps'), null, 'phone: and the old overflow id is gone');
   const lastGlyph = r(hact.lastElementChild.querySelector('.i'));
   is(Math.round(VW - (lastGlyph.left + lastGlyph.right) / 2), 28,
      'phone: the trailing glyph centre sits 28px inside the window edge');
-
-  /* --- the app bar's leading action ---
-     A reader asked for the search on the leading edge on 2026-08-25. M3 gives a small top app bar a
-     leading slot, and this bar had none.
-     **The same three facts as the trailing group.** It is out of flow, so the brand still centres on
-     the window. Its glyph centre lands 28px inside the leading edge, which is the number every app
-     bar in this app lands a glyph on. And it holds the search.
-     **Assert the ID, because the id is the wiring.** `js/ui.js` binds `navFind` from one handler
-     table and `railSync()` writes its `aria-expanded` beside `railFind`. Both match on the suffix.
-     So a rename here draws a button that opens nothing, and nothing on screen says why. */
-  const hlead = d.querySelector('header .hlead');
-  is(!!hlead, true, 'phone: the app bar carries a leading action group');
-  is(cs(hlead).position, 'absolute',
-     'phone: out of flow, so the centred brand never sees it either');
-  is([...hlead.children].map(c => c.id).filter(Boolean).join(','), 'navMore',
-     'phone: holding the overflow menu since 2026-10-14, and nothing else');
-  const leadGlyph = r(hlead.firstElementChild.querySelector('.i'));
-  is(Math.round((leadGlyph.left + leadGlyph.right) / 2), 28,
-     'phone: its glyph centre sits 28px inside the leading edge');
   is(!!d.getElementById('navFind').closest('#navbar'), true,
-     'phone: and the search is a navigation bar item again');
+     'phone: and the search is a navigation bar item');
 
   /* --- the navigation bar ---
      M3 states no rail below 600px, and 80px of a 360px screen is 22% of it. The bar holds the same
@@ -590,16 +553,18 @@ async function phone() {
   is(cs(nav).display !== 'none', true, 'phone: and it is not merely in the markup');
   is(Math.round(r(nav).height), 64, 'phone: M3 navigation bar, 64dp with no safe-area inset');
   is([...nav.querySelectorAll('.navitem')].map(b => b.id).join(','),
-     'navAlerts,navTable,navFind,navCams',
-     'phone: four items, the search between Table and Cameras, inside M3\'s three to five');
+     'navAlerts,navTable,navFind,navCams,navMore',
+     'phone: five items, More last, which is M3\'s ceiling');
+  is(d.getElementById('navMore').getAttribute('popovertarget'), 'appMenu',
+     'phone: More opens the menu, with no handler to keep in step');
+  is(d.querySelector('#navMore .raillabel').textContent, 'More', 'phone: and it says More');
+  is(!!d.querySelector('#navMore .i-more_horiz'), true, 'phone: with the horizontal dots');
   /* **There is no location item.** It held a slot from 2026-08-25 to 2026-09-15. A reader deleted
      it when `#locate` became a cell of the zoom control at every width. */
   is(d.getElementById('navLocate'), null,
      'phone: no location item, because the zoom control carries that button');
   is(d.getElementById('navFilters'), null,
      'phone: and no filters item, because that panel was deleted');
-  is(d.getElementById('navMore').closest('#navbar'), null,
-     'phone: and the overflow left this bar, which is what freed that slot');
   /* **The layers item is gone, and so is the panel it opened.** The layer controls are a chip row
      over the map since 2026-08-25. A bar item pointing at a panel that no longer exists opens
      nothing and errors nowhere, which is the fault this asserts against. */
@@ -620,7 +585,7 @@ async function phone() {
   /* Every item splits the window evenly. A basis of `auto` sizes each to its own word, so `Cameras`
      takes more room than `Table` and the five stop reading as one row. */
   const navW = [...nav.querySelectorAll('.navitem')].map(b => Math.round(r(b).width));
-  is(new Set(navW).size, 1, 'phone: four equal columns, whatever each label says');
+  is(new Set(navW).size, 1, 'phone: five equal columns, whatever each label says');
   /* The indicator is the rail's own, drawn once and shared. A second copy drifts. */
   is(!!nav.querySelector('#navAlerts .railbadge'), true,
      'phone: the alert item carries the rail badge, not a copy of it');
@@ -717,7 +682,10 @@ async function phone() {
       const hd = d.querySelector('#sideHead');
       const x = d.getElementById('sideClose');
       const xr = r(x);
-      is(Math.round(r(hd).height) >= 112, true, name + ': M3 112dp medium flexible app bar');
+      /* A station card's header box steps out of the layout here, so it can collapse. Its two rows
+         are what stand, and together they are the 112dp bar. */
+      const rows = r(hd.querySelector('.apptop')).height + r(hd.querySelector('.apflex')).height;
+      is(Math.round(rows) >= 112, true, name + ': M3 112dp medium flexible app bar');
       is(Math.round((xr.left + xr.right) / 2), 28,
          name + ': its back arrow leads, with the glyph 28px in as every full-screen bar here has it');
       is(!!x.querySelector('.i-arrow_back'), true, name + ': and it is an arrow, not a close X');
@@ -3034,6 +3002,35 @@ async function mobileTargets() {
   chip.remove();
   box.close();
   tl.hidden = was;
+
+  /* --- the station card's collapsing app bar --- the card is made by hand, tall enough to scroll. */
+  const sheet = d.getElementById('side'), body = d.getElementById('sideBody');
+  const title = d.getElementById('sideTitle'), small = d.getElementById('sideSmall');
+  const kept = [title.innerHTML, body.innerHTML];
+  title.innerHTML = '<h2 class="popname">Sg. Klang</h2>';
+  small.textContent = 'Sg. Klang';
+  body.innerHTML = '<div style="height:2000px"></div>';
+  sheet.classList.add('collapsing');
+  d.body.classList.add('side');
+  await new Promise(res => setTimeout(res, 600));
+  const bar = sheet.querySelector('.apptop');
+  const top0 = Math.round(r(bar).top);
+  is(cs(small).opacity, '0', 'card bar: the small title is hidden at the top');
+  sheet.scrollTop = 400;
+  sheet.dispatchEvent(new d.defaultView.Event('scroll'));
+  await new Promise(res => setTimeout(res, 600));
+  is(sheet.classList.contains('small'), true, 'card bar: a scroll collapses it');
+  is(Math.round(r(bar).top), top0, 'card bar: the row of buttons stays');
+  is(r(sheet.querySelector('.apflex')).bottom <= r(bar).bottom, true,
+     'card bar: and the large headline is gone under it');
+  sheet.scrollTop = 0;
+  sheet.dispatchEvent(new d.defaultView.Event('scroll'));
+  await new Promise(res => setTimeout(res, 100));
+  is(sheet.classList.contains('small'), false, 'card bar: the headline returns at the top');
+  d.body.classList.remove('side');
+  sheet.classList.remove('collapsing');
+  [title.innerHTML, body.innerHTML] = kept;
+  await new Promise(res => setTimeout(res, 600));
 
   const data = d.getElementById('dataBox');
   d.getElementById('navTable').click();

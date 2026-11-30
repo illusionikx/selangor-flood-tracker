@@ -152,13 +152,16 @@ const check = (label, r) => {
         if (!r.mark) fail.push(`${w}px: the phone bar lost its mark`);
         if (!r.inPage || !/flood watch/i.test(r.txt))
           fail.push(`${w}px: the word left the page, so a screen reader reads no heading`);
-        /* The lockup is centred on the window, so it must clear both 40px button groups. */
+        /* The lockup leads the bar since M-R2, 16px in, and it must clear the trailing button. */
+        const b = d.getElementById('brand').getBoundingClientRect();
+        const t = d.querySelector('header .hactions').getBoundingClientRect();
+        if (Math.round(b.left) !== 16) fail.push(`${w}px: the lockup starts at ${b.left.toFixed(0)}, not 16`);
+        if (b.right > t.left)
+          fail.push(`${w}px: the lockup ${b.left.toFixed(0)}-${b.right.toFixed(0)} overlaps the theme button`);
         if (r.word) {
-          const b = d.getElementById('brand').getBoundingClientRect();
-          const l = d.querySelector('header .hlead').getBoundingClientRect();
-          const t = d.querySelector('header .hactions').getBoundingClientRect();
-          if (b.left < l.right || b.right > t.left)
-            fail.push(`${w}px: the lockup ${b.left.toFixed(0)}-${b.right.toFixed(0)} overlaps a button group`);
+          const word = d.querySelector('#brand .word');
+          if (word.getBoundingClientRect().right > b.right + 0.5)
+            fail.push(`${w}px: the word runs past its box and clips`);
         }
         (full ? phoneWord : phoneMark).add(r.word);
       }

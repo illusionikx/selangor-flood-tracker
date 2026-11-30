@@ -114,13 +114,13 @@
 <link rel="modulepreload" href="js/ui.js">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="vendor/fonts.css?v=53">
-<link rel="stylesheet" href="css/icons.css?v=108">
+<link rel="stylesheet" href="css/icons.css?v=109">
 <!-- M3's own token scales, baked from the M3 Expressive component set by `php m3-build.php`.
      Before `base.css`, which derives `--m3-travel`, `--m3-grow` and `--m3-swap` from them and
      bridges M3's colour names onto this app's palette. Colour is not in this file on purpose. -->
 <link rel="stylesheet" href="vendor/m3/tokens.css?v=2">
-<link rel="stylesheet" href="css/base.css?v=209">
-<link rel="stylesheet" href="css/chrome.css?v=348">
+<link rel="stylesheet" href="css/base.css?v=210">
+<link rel="stylesheet" href="css/chrome.css?v=349">
 <link rel="stylesheet" href="css/map.css?v=193">
 
 <!-- The water tint stood here until 2026-08-27. It came back on 2026-09-14 for CARTO's Dark
@@ -298,18 +298,8 @@
        The mark is focusable and opens a popover, so it needs a role that admits a name. -->
   <h1 id="brand"><span class="mark" role="button" tabindex="0" aria-label="Feed diagnostics"
         ><i class="glyph brand i i-flood"></i></span><span class="word">Flood Watch</span></h1>
-  <!-- **The leading slot holds the overflow menu since 2026-10-14**, on the repository owner's
-       instruction. The search held it from 2026-08-25, and it moved to the navigation bar, between
-       Table and Cameras. `popovertarget` is the whole of the wiring for this button: the browser
-       opens the menu and there is nothing in js/ui.js to keep in step. -->
-  <!-- **Each group is one absolutely positioned box.** The bar centres the brand on the WINDOW,
-       which is M3's center-aligned variant. A flex item on either end moves that mark by half its
-       own width. -->
-  <div class="hlead">
-    <button class="icon" id="navMore" popovertarget="appMenu"
-            data-tip="More" aria-label="More"
-      ><i class="i i-more_vert"></i></button>
-  </div>
+  <!-- **The lockup is on the leading edge since M-R2**, and the overflow menu left this bar for the
+       navigation bar. The theme switch keeps the trailing edge, in one absolutely positioned box. -->
   <!-- **The trailing slot holds the theme switch since 2026-10-14**, on the repository owner's
        instruction. It is the rail's `#railApps` twin, and `syncThemeBtn()` in js/ui.js writes both.
        The node does not move between homes. Each width draws its own copy. Settings still holds the
@@ -426,7 +416,7 @@
      numbers and neither is invented.
      **Five items, which is what M3 caps this component at.** The rail carries eight destinations.
      Settings, Help and About are the three visited least, so they live in the overflow menu, and
-     that menu opens from the app bar rather than from a slot here. The search is a rail FAB and an
+     that menu opens from the More item of the navigation bar. The search is a rail FAB and an
      app bar action, because a bar has no FAB slot.
      **There is no location item.** It held a slot from 2026-08-25 to 2026-09-15. A reader deleted
      it when `#locate` became a cell of the map's zoom control at every width. Two controls for one
@@ -435,7 +425,7 @@
      `railActive()` in js/map.js matches on the suffix, so the two components cannot drift apart.
      It reuses `.railpill`, `.raillabel` and `.railbadge`. One indicator, defined once. -->
 <nav id="navbar" aria-label="Main">
-  <!-- Four items. M3 states three to five for this component. -->
+  <!-- Five items. M3 states three to five for this component. -->
   <button class="navitem" id="navAlerts" aria-controls="pane" aria-expanded="false"
     ><span class="railpill"><i class="i i-warning"></i><b class="railbadge"></b></span
     ><span class="raillabel">Alerts</span></button>
@@ -450,8 +440,11 @@
   <button class="navitem" id="navCams"
     ><span class="railpill"><i class="i i-photo_camera"></i></span
     ><span class="raillabel">Cameras</span></button>
-  <!-- **There is no More item here.** It held the fifth slot until 2026-08-25 and a reader moved it
-       to the app bar's trailing edge. The location item that took the freed slot is gone too. -->
+  <!-- **More is the fifth item again, since M-R2.** `popovertarget` is the whole of its wiring: the
+       browser opens `#appMenu`, and js/ui.js places it above this button. -->
+  <button class="navitem" id="navMore" popovertarget="appMenu"
+    ><span class="railpill"><i class="i i-more_horiz"></i></span
+    ><span class="raillabel">More</span></button>
 </nav>
 <!-- Native <dialog>: modal behaviour, backdrop, Esc-to-close and focus trapping come free. -->
 <!-- Two dialogs, one shape. `.docbox` carries the box and the prose rules both of them need; the
@@ -1494,6 +1487,9 @@
     <div class="apptop">
       <button id="sideClose" class="icon" data-tip="Back" aria-label="Back"
         ><i class="i i-arrow_back"></i></button>
+      <!-- The one-line title of the collapsed bar, below 600px. It repeats the headline, so a
+           screen reader skips it. -->
+      <span id="sideSmall" aria-hidden="true"></span>
       <span class="apsp"></span>
       <div id="sideActions"></div>
     </div>
