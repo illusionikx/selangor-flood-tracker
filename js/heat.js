@@ -551,7 +551,16 @@ const LAYERS = [heat, rainHeat];
 /* A theme change repaints the wash, because the colours are baked into the path fills and no CSS
    reaches them. `data-theme` is the one place the resolved shade lives, so this watches it and
    nothing else. It runs after the repaint of the base map, which is the order the reader sees. */
-new MutationObserver(() => { for (const l of LAYERS) if (l._map) l.redraw(); })
+/* The swatches in the two legend tips take the class colors the wash paints, for the theme on screen.
+   `data-sw` is the index of a class. So the tips hold no color of their own. */
+function paintSwatches() {
+  for (const [sec, layer] of [['lgWater', heat], ['lgRain', rainHeat]])
+    for (const i of document.querySelectorAll(`#${sec} [data-sw]`))
+      i.style.background = classesFor(layer)[+i.dataset.sw][1];
+}
+paintSwatches();
+
+new MutationObserver(() => { paintSwatches(); for (const l of LAYERS) if (l._map) l.redraw(); })
   .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 // A canvas sizes in screen pixels, which would make a hill cover less ground the further you zoom

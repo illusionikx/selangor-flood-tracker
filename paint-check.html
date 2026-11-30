@@ -257,7 +257,16 @@ function m3menu(win, m, id) {
   is(Math.round(b0.top - mb.top), 4, id + ': so the first row sits on the panel’s own 4px');
   is(Math.round(mb.bottom - bl.bottom), 4, id + ': and the last row on the same 4px under it');
   is(Math.round(b0.left - mb.left), 4, id + ': which is the inset the sides take too');
-  if (rows.length > 1)
+  /* A menu with a divider under its first row states the gap twice, once on each side of it. The two
+     rows after it are then the pair that reads the plain row gap. */
+  const hr = m.querySelector('hr');
+  if (hr) {
+    const hb = hr.getBoundingClientRect();
+    is(Math.round(hb.top - b0.bottom), 2, id + ': 2px between the first row and the divider');
+    is(Math.round(rows[1].getBoundingClientRect().top - hb.bottom), 2, id + ': and 2px under it');
+    is(Math.round(rows[2].getBoundingClientRect().top - rows[1].getBoundingClientRect().bottom), 2,
+       id + ': and the rows are 2px apart, reached through any wrapper between them');
+  } else if (rows.length > 1)
     is(Math.round(rows[1].getBoundingClientRect().top - b0.bottom), 2,
        id + ': and the rows are 2px apart, reached through any wrapper between them');
   is(r0.borderTopLeftRadius, '12px', id + ': the first row takes the outer corner at its top');
@@ -270,7 +279,7 @@ function m3menu(win, m, id) {
    That is the fault the handler's own comment records, so this reads the placement rather than
    trusting it. */
 for (const pair of [['layerChip', 'layerMenu', 2], ['heatChip', 'heatMenu', 3],
-                    ['kindChip', 'kindMenu', 5]]) {
+                    ['kindChip', 'kindMenu', 6]]) {
   const chip = pair[0], menuId = pair[1], rows = pair[2];
   el(chip).click();
   await wait(300);
@@ -286,7 +295,9 @@ for (const pair of [['layerChip', 'layerMenu', 2], ['heatChip', 'heatMenu', 3],
      menu holds one answer in one string. This one holds a set, and `PREFS.layers` is a map of
      booleans. A radio group there could not draw two kinds at once. */
   const kinds = menuId === 'kindMenu';
-  is(m.querySelectorAll(kinds ? 'input[type="checkbox"]' : 'input[type="radio"]').length, rows,
+  // The kinds menu holds one more row than it has boxes: the show or hide all button.
+  is(m.querySelectorAll(kinds ? 'input[type="checkbox"]' : 'input[type="radio"]').length,
+     kinds ? rows - 1 : rows,
      menuId + (kinds ? ': every row is a checkbox, because kinds are a set'
                      : ': every row is a radio, so the browser keeps the group exclusive'));
   if (kinds) { m.hidePopover(); await wait(200); continue; }
@@ -343,6 +354,22 @@ for (const pair of [['layerChip', 'layerMenu', 2], ['heatChip', 'heatMenu', 3],
   await wait(500);
   is(el('kindChipLabel').textContent.trim(), 'Sensors', 'a second press puts it back');
   is(rows[0].classList.contains('on'), true, 'and the row with it');
+
+  // The one row above them: every kind off, then every kind back on.
+  const all = el('kindAll'), boxes = () => rows.map(r => r.querySelector('input').checked);
+  is(all.textContent.trim(), 'Hide all', 'with every kind on, the first row offers to hide all');
+  all.click();
+  await wait(500);
+  is(boxes().some(Boolean), false, 'one press turns every box off');
+  is(el('kindChipLabel').textContent.trim(), 'Sensors · 5 off', 'and the chip counts five');
+  is(all.textContent.trim(), 'Show all', 'and the row offers the way back');
+  rows[0].click();
+  await wait(500);
+  is(all.textContent.trim(), 'Show all', 'with any kind off it still offers to show all');
+  all.click();
+  await wait(500);
+  is(boxes().every(Boolean), true, 'and one press turns every box on');
+  is(all.textContent.trim(), 'Hide all', 'and the words follow');
 }
 /* Two radios and no empty value, so both-on is unrepresentable in the markup. A pair of checkboxes
    holds it, and this repo has already paid for that shape once — see syncHeat(). */

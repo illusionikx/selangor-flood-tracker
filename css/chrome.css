@@ -2883,16 +2883,33 @@ body:has(#wxLayer:checked) :is(#heatChip, #kindChip, #alertChip, #favChip) { dis
    244px panel ran leftward from the glyph. The glyph sits near the map's leading edge now, so the
    panel runs off that edge unless it leads on it. It leads on the same edge the legend does, and
    `max-width` is the floor for a phone too narrow to hold 244. */
+/* **The panel never leaves the map card.** `fitTip()` in js/ui.js writes `max-height`, the room
+   between the chip row and the glyph, and the panel scrolls inside it. */
 .info .tip {
-  position: absolute; z-index: 401; bottom: calc(100% + 8px); left: -8px; width: 244px;
+  position: absolute; z-index: 401; bottom: calc(100% + 8px); left: -8px; width: 280px;
   max-width: calc(100vw - var(--map-l) - 24px);
-  padding: 12px 14px; border-radius: 12px; font-size: 12px; font-weight: 400;
+  box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+  padding: 12px 14px; border-radius: 12px; cursor: auto;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: 400;
   background: var(--surface); color: var(--on-surface); box-shadow: var(--shadow);
   opacity: 0; visibility: hidden; transition: opacity .12s, visibility .12s;
 }
-.info:hover .tip, .info:focus-visible .tip, .info.open .tip { opacity: 1; visibility: visible; }
-.info .tip p { margin: 0 0 8px; }
-.info .tip p:last-child { margin: 0; }
+.info:hover .tip, .info:focus-visible .tip, .info:has(:focus-visible) .tip, .info.open .tip {
+  opacity: 1; visibility: visible;
+}
+/* The 8px between the glyph and its panel would drop the hover, and a mouse could never reach the
+   panel to scroll it or to press its button. */
+.info:hover::after { content: ''; position: absolute; bottom: 100%; left: -8px; width: 40px; height: 10px; }
+.info .tip b { display: block; margin-bottom: 8px; }
+.info .tip ul { display: grid; gap: 4px; margin: 0; padding: 0 0 0 18px; }
+/* A class bullet takes its swatch in place of the dot. `js/heat.js` paints it. */
+.info .tip .swatched { list-style: none; position: relative; }
+.info .tip .sw {
+  position: absolute; left: -17px; top: 4px; width: 12px; height: 12px; border-radius: 3px;
+}
+.info .tip .textbtn { margin: 4px 0 0 -12px; }
 
 /* --- the supporting pane ---------------------------------------------------------------------- */
 

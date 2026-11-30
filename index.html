@@ -120,7 +120,7 @@
      bridges M3's colour names onto this app's palette. Colour is not in this file on purpose. -->
 <link rel="stylesheet" href="vendor/m3/tokens.css?v=2">
 <link rel="stylesheet" href="css/base.css?v=210">
-<link rel="stylesheet" href="css/chrome.css?v=350">
+<link rel="stylesheet" href="css/chrome.css?v=352">
 <link rel="stylesheet" href="css/map.css?v=194">
 
 <!-- The water tint stood here until 2026-08-27. It came back on 2026-09-14 for CARTO's Dark
@@ -584,8 +584,8 @@
      gauges can be missing from the map.</p>
   <p class="muted">The water map shows the state of the stations near a point. A river or flood gauge
      past its alert mark colors the ground around it, strongest at the station and fading to nothing
-     at 10 km. Where two stations reach the same ground, the higher one shows. The color is not the
-     edge of a flood. The darkest color is water measured on the ground by a flood gauge.</p>
+     within 10 km. Where stations overlap, the color never goes above the highest one. The color is not
+     the edge of a flood. The darkest color is water measured on the ground by a flood gauge.</p>
   <p class="muted">A station under its alert mark colors nothing and lowers nothing. A reading older
      than one day colors nothing on either map.</p>
   <p class="muted">The rain colors are the intensity classes JPS uses. The map states no flood
@@ -1035,7 +1035,7 @@
     <span>Hides every station you did not star. Press it again to show every station.</span>
 
     <span class="ctl" data-mark="main:kinds"><i class="i i-apps"></i><b>Sensor kinds</b></span>
-    <span>Picks the sensor kinds that the map shows.</span>
+    <span>Picks the sensor kinds that the map shows. The first row hides or shows all of them.</span>
   </div>
 
   <h3>Settings</h3>
@@ -1230,6 +1230,21 @@
       style="--c:var(--k-rainfall)"></span><span class="pin dot sm" style="--c:var(--k-siren)"></span></span>
     <span>A station with three or more others close by. A station on alert always keeps the pin.</span>
   </div>
+
+  <h3>Heatmap</h3>
+  <p class="muted">The heatmap colors the ground around the stations. The Heatmap chip on the map picks
+     water level or rainfall. The info button beside the color scale states the main rules.</p>
+  <ul class="hlist">
+    <li>Each rain class holds four shades, and very heavy holds one.</li>
+    <li>The rain steps fall every 2.5 mm up to 10 mm. That makes steps at 2.5, 5 and 7.5 mm.</li>
+    <li>From 10 to 30 mm the steps fall every 5 mm. From 30 to 60 mm they fall every 7.5 mm.</li>
+    <li>The rain between gauges is a weighted mean of the gauges within 12 km. A nearer gauge has more
+        weight.</li>
+    <li>The water level colors have four shades from alert to warning, and four from warning to
+        danger.</li>
+    <li>The water level heatmap does not average. Nearby stations fill the gap between them, up to the
+        highest one.</li>
+  </ul>
 
   <h3>Alert criteria</h3>
   <p class="muted">The <b>On alert</b> panel and the moving strip list a station for one of four
@@ -1631,6 +1646,12 @@
     <i class="i i-expand_more tail" aria-hidden="true"></i>
   </button>
   <div class="menu chipmenu" id="kindMenu" popover role="menu" aria-label="Sensor kinds">
+    <!-- `counts()` in js/render.js writes the glyph and the words from `PREFS.layers`. The empty
+         `.mcheck` holds the check column, so the glyph and the words line up with the rows below. -->
+    <button type="button" class="mi" id="kindAll" role="menuitem"
+      ><i class="mcheck" aria-hidden="true"></i><i class="glyph i i-visibility_off" aria-hidden="true"></i
+      ><span>Hide all</span></button>
+    <hr>
     <div id="layers"></div>
   </div>
 
@@ -1688,25 +1709,23 @@
     <div class="title">Water level
       <span class="info" tabindex="0" aria-label="Water level heatmap calculation">
         <i class="i i-info"></i>
-        <span class="tip">
-          <p><b>Calculation</b></p>
-          <p>Each station scores its reading against its <i>own</i> marks. A small stream at its
-             limit counts the same as a big river at its limit. Rivers and flood gauges both count.</p>
-          <p>A station past its alert mark colors the ground around it. The color is strongest at
-             the station and falls with distance, to nothing at 10 km. Where two stations reach the
-             same ground, the higher one shows. The color never adds up.</p>
-          <p>Yellow is the alert mark. Orange is the warning mark. Red is the danger mark. The
-             station meter draws the same three marks. Between two marks the color steps through
-             more shades.</p>
-          <p>The darkest color is water on the ground: a flood gauge with water over its warning
-             mark. That is a measurement, not a forecast.</p>
-          <p>A station under its alert mark colors nothing, and it lowers nothing. A reading older
-             than one day counts for nothing.</p>
-          <p class="muted">The color shows the state of the stations near a point. It is not the
-             edge of a flood.</p>
-          <p class="muted">Rainfall has its own layer and its own scale. Sirens and offline stations
-             are not included.</p>
-        </span>
+        <div class="tip">
+          <b>How it's worked out</b>
+          <ul>
+            <li>Each station is compared with its own flood marks, so a small stream and a big river count the same</li>
+            <li>Rivers and flood gauges both count</li>
+            <li class="swatched"><i class="sw" data-sw="0" aria-hidden="true"></i>Yellow: at the alert mark or above</li>
+            <li class="swatched"><i class="sw" data-sw="4" aria-hidden="true"></i>Orange: at the warning mark or above</li>
+            <li class="swatched"><i class="sw" data-sw="8" aria-hidden="true"></i>Red: at the danger mark</li>
+            <li class="swatched"><i class="sw" data-sw="9" aria-hidden="true"></i>Dark red: a flood gauge with water over its warning mark</li>
+            <li>The color is strongest at the station and ends within 10 km</li>
+            <li>Where stations overlap, the color never goes above the highest one</li>
+            <li>Rivers below the alert mark, and readings older than 1 day, add nothing</li>
+            <li>The color shows nearby stations, not the edge of a flood</li>
+            <li>Sirens and offline stations are not included</li>
+          </ul>
+          <button type="button" class="textbtn" data-heat="rainHeat">Switch to Rainfall</button>
+        </div>
       </span>
     </div>
     <div class="ramp"></div>
@@ -1720,24 +1739,24 @@
     <div class="title">Rainfall
       <span class="info" tabindex="0" aria-label="Rainfall heatmap calculation">
         <i class="i i-info"></i>
-        <span class="tip">
-          <p><b>Calculation</b></p>
-          <p>The scale shows the rain of the last hour, on the intensity classes JPS publishes.
-             Light is above 0 mm. Moderate is above 10 mm. Heavy is above 30 mm. Very heavy is
-             above 60 mm.</p>
-          <p>Each JPS class holds four shades, and very heavy holds one. The steps fall every 2.5 mm
-             up to 10 mm, every 5 mm up to 30 mm, and every 7.5 mm up to 60 mm. A pin folds heavy
-             rain into the alert amber and this scale does not. Read the wash against this ramp,
-             not against the pin on it.</p>
-          <p>The map estimates the rain between gauges. Each estimate is a mean of the gauges near
-             it, and a nearer gauge counts for more. A gauge that reports no rain counts as zero.
-             Ground more than 10 km from every gauge stays bare. A reading older than one day
-             counts for nothing.</p>
-          <p class="muted">A storm cell is 1 to 2 km across, so a cell between two gauges can be
-             missing from this map, and a cell over one gauge looks wider than it is.</p>
-          <p class="muted">This is rain, not a flood. It shows where the water arrives, not where
-             the water stands. The water level scale answers that.</p>
-        </span>
+        <div class="tip">
+          <b>How it's worked out</b>
+          <ul>
+            <li>Shows rain in the last hour</li>
+            <li class="swatched"><i class="sw" data-sw="0" aria-hidden="true"></i>Light: above 0 mm</li>
+            <li class="swatched"><i class="sw" data-sw="4" aria-hidden="true"></i>Moderate: above 10 mm</li>
+            <li class="swatched"><i class="sw" data-sw="8" aria-hidden="true"></i>Heavy: above 30 mm</li>
+            <li class="swatched"><i class="sw" data-sw="12" aria-hidden="true"></i>Very heavy: above 60 mm</li>
+            <li>Between gauges, the map takes an average of the gauges within 12 km. Closer gauges count more</li>
+            <li>A gauge with no rain counts as zero</li>
+            <li>Places more than 10 km from every gauge stay blank</li>
+            <li>Offline gauges, and readings older than 1 day, are ignored</li>
+            <li>A storm can be only 1–2 km wide. Between two gauges it can be missed. Over one gauge it looks wider than it is</li>
+            <li>Pins show heavy rain as amber. Go by this color scale, not the pin</li>
+            <li>This is rain, not flooding</li>
+          </ul>
+          <button type="button" class="textbtn" data-heat="heat">Switch to Water level</button>
+        </div>
       </span>
     </div>
     <div class="ramp rain"></div>

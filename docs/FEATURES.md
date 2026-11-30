@@ -21598,3 +21598,27 @@ M-R2 made a quiet station a dot only where its full pin would cover another. Mos
 - Two full pins 18 to 27px apart can draw one disc over the edge of the other.
 
 **Not built.** A cached heat field for each zoom.
+
+## Legend tips and the show or hide all row (2026-11-30)
+
+**The two legend tips are lists now.** The rain tip was 11 sentences, taller than the map, and it ran
+under the ticker and the chip row. Each tip is a heading and one fact per bullet. A class bullet
+carries a swatch from the wash's own class colors, painted by `paintSwatches()` in `js/heat.js`, so
+the tips hold no color of their own. `fitTip()` in `js/ui.js` caps the panel at the room under the
+chip row, and the panel scrolls inside that. A button at its foot switches the heatmap through the
+heat chip's own radio.
+
+**Each bullet was checked against the code, and some words changed.** A color starts AT its mark and
+not above it. Dark red needs water over a flood gauge's warning mark, not any water on the ground.
+Nearby stations do add up between each other (`blend` in `js/heat.js`), but never above the highest
+one. The About dialog said "the higher one shows", and it now says the same as the tip. A flood gauge
+has no alert mark, so the "adds nothing" bullet names rivers.
+
+**The detail moved to Help.** A Heatmap section holds the four shades of each class, the rain steps,
+the weighted mean and the water level shades.
+
+**The Sensors menu has a first row, "Hide all" or "Show all".** It sets every key of `PREFS.layers`
+and draws the map again. `counts()` in `js/render.js` writes the words, the glyph and the five boxes
+from the preference. `shown()` in `js/map.js` now reads the preference too. It read the box, so the
+new row saved a change that the map did not draw. The sensor kinds do not change the heatmap, by the
+same decision as before: a hidden river kind does not dim the water wash.

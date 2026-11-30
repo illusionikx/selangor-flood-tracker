@@ -581,7 +581,9 @@ for (const k of Object.keys(KINDS)) marks[k] = [];
 // sounding siren shares the mast and leads it.
 export const siteMark = new Map();
 
-export const shown = k => document.querySelector(`#layers input[data-kind="${k}"]`)?.checked;
+/* Whether a kind draws. Read from the preference and never from its box, which `counts()` in
+   render.js writes from the same preference. */
+export const shown = k => PREFS.layers[k] !== false;
 
 /* How close two marks stand before the ground counts as crowded and the quiet ones become dots.
    Screen pixels, two bands: city and state. **24 and 18 since 2026-09-14, and they were 34 and 26.**
