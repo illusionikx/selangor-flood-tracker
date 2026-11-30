@@ -3887,6 +3887,10 @@ and `--muted` flip with the theme while the picture behind them does not. White 
   band, so each output pixel still reads its own input pixel. Do not give the `<svg>` `display: none`,
   because some browsers then ignore the filter inside it. The amber figures above are measurements of
   the chain before the matrix.
+  **Apple's engine does not take the matrix, since 2026-11-30.** An iPhone kept the light ground on the
+  dark theme. Safari does not run an SVG `url()` filter over GPU layers, and each Leaflet tile is one.
+  So `js/map.js` writes a `webkit` class, and a second rule in `css/map.css` drops the `url()` term.
+  That makes a fifth part. Playwright WebKit on Windows draws the matrix, so it cannot show this fault.
   **The matrix was refit on 2026-11-30 so that the land stands at about 60% of that brightness.** Yati
   chose it from a side-by-side of 100, 90, 80, 70 and 60%. It is a fixed value with no setting.
   Measured on the page without the heat wash: land `(42,49,76)` to `(25,31,52)`, park `(43,75,75)` to

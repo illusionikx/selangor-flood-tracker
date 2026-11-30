@@ -21764,3 +21764,23 @@ The two rain footnotes are one muted line, on the card too, because one function
 with 1px lines. The name keeps its place over the foot of the picture, and takes the face of the
 station card's place line. A cross marks each place in the last row with no camera. `fill()` in
 `js/wall.js` counts those places from the grid's columns, after each filter and each change of width.
+
+## Apple's engine draws the dark ground without the colour matrix (2026-11-30)
+
+On an iPhone the app went dark and the map stayed light. The suspect is the SVG colour matrix,
+`url(#darkground)`, at the end of the dark tile filter. Safari does not run an SVG `url()` filter
+over GPU layers, and Leaflet puts each tile on one. WebKit bug 154108 reports that case.
+
+`js/map.js` writes a `webkit` class on the root element when `navigator.vendor` starts with
+`Apple`. `css/map.css` then gives the tile pane the same chain without the `url()` term. Chrome and
+Firefox keep the navy matrix. Every browser on iOS uses WebKit, so iOS Chrome takes the fallback too.
+
+This reverses an earlier line here, "`url(#darkground)` renders in Playwright WebKit, so there is no
+fallback filter." Playwright WebKit on Windows still draws the matrix. So it cannot show the
+fault, and no test in this repository can prove the cause. Only the phone can.
+
+The cost: on Apple's engine the dark roads draw brown and orange again, beside the amber and red
+status pins. That is the map from before 2026-11-27. A tuned set of CSS functions could bring the
+navy back without SVG. That waits until the phone shows the cause.
+
+Not built: a pixel test that detects the fault at run time. A canvas cannot read a filtered element.

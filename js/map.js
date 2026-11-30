@@ -283,7 +283,13 @@ const PROVIDER = CARTO_KEY
    Voyager out of a light one. The Esri fallback is already dark, and an inversion of it draws a
    white map. So the rule names this class, and the fallback never takes it. */
 if (CARTO_KEY) document.documentElement.classList.add('carto');
-else for (const a of document.querySelectorAll('.tileprov')) {
+/* **Apple's engine gets the dark ground without the SVG colour matrix.** On an iPhone the dark map
+   stayed light while the app went dark, and the matrix is the suspect. Safari does not run an SVG
+   `url()` filter over GPU layers, and Leaflet gives each tile one (WebKit bug 154108). Desktop
+   WebKit on Windows draws it, so no test here can prove the cause. `navigator.vendor` reads
+   `Apple Computer, Inc.` in every WebKit browser, which includes Chrome and Firefox on iOS. */
+if (navigator.vendor?.startsWith('Apple')) document.documentElement.classList.add('webkit');
+if (!CARTO_KEY) for (const a of document.querySelectorAll('.tileprov')) {
   a.textContent = 'Esri';
   a.href = 'https://www.esri.com/';
 }
