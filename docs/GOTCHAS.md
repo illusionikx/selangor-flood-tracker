@@ -4144,3 +4144,11 @@ and `--muted` flip with the theme while the picture behind them does not. White 
   `#pane`, and `syncPane()` opens that dialog from a `MutationObserver`. So `gotoIn.focus()` in
   `setFind()` runs while the field is not on screen, and it does nothing. `onfocus` then never fires.
   `setFind()` calls `search()` itself.
+- **A place takes its title from `siteName`, and never from its lead sensor.** `render.js` and the
+  lists sort a place's sensors with alerts first, and the first one stands for it. Its feed name is
+  not the name of the place: a sounding siren titled its mast `SIREN TMN. MELAWATI`, and the title
+  changed with each alert. `siteName()` in `api.php` computes one title for each place, and every
+  station carries it. `siteName()` in `js/util.js` reads it. Do not print `lead.name` or
+  `members[0].name` for a place. A list of single sensors, such as the favorites, keeps the sensor's
+  own name. The table merges stations over 200 m, which is wider than a place in `api.php`, so there
+  the member whose kind best names a place speaks.

@@ -1649,6 +1649,34 @@ function wxRows(array $pts, array $box, array $places, array $metDay, array $pas
    null and would blank the name. Every byte it removes is ASCII, and a multibyte character never
    holds one. See "Upstream text" in docs/FEATURES.md for why the fix sits here and not at the 25
    sites, and for the Content-Security-Policy that backs it up. */
+/* **The title of one place, and it does not follow the rank order.** An alert puts a sensor first in
+   the browser, so a sounding siren named its whole mast `SIREN TMN. MELAWATI`. A water level, then a
+   rain gauge, then a flood gauge names the place. A siren or a camera names it only where no other
+   kind is there. Among the names of one kind: the most common one, with case and spaces put aside,
+   then the shortest. A leading `Siren` and a trailing feed tag such as `(F2)` are cut.
+   A place with one sensor keeps that name, less the leading `Siren`. The result is never empty.
+   See "Station titles" in docs/FEATURES.md. */
+function siteName(array $members): string {
+    $tidy = fn($n) => trim(preg_replace('/\s+/', ' ', (string)$n));
+    $unsiren = fn(string $n) => trim(preg_replace('/^siren\b[\s:\-]*/i', '', $n));
+    if (count($members) === 1) {
+        $raw = $tidy($members[0]['name'] ?? '');
+        return $unsiren($raw) ?: $raw;
+    }
+    foreach (['river', 'rainfall', 'gauge', 'siren', 'camera'] as $kind) {
+        $names = [];
+        foreach ($members as $m)
+            if (($m['kind'] ?? '') === $kind && ($raw = $tidy($m['name'] ?? '')) !== '') $names[] = $raw;
+        if (!$names) continue;
+        $count = array_count_values(array_map('strtolower', $names));
+        usort($names, fn($a, $b) => [$count[strtolower($b)], strlen($a), $a]
+                                <=> [$count[strtolower($a)], strlen($b), $b]);
+        $clean = trim(preg_replace('/\s*\(F\d+\)$/i', '', $unsiren($names[0])));
+        return $clean ?: $names[0];
+    }
+    return $tidy($members[0]['name'] ?? '');
+}
+
 function plainText(string $s, bool $breaks = false): string {
     return preg_replace($breaks ? '/[<>"\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/' : '/[<>"\x00-\x1F\x7F]/', '', $s) ?? '';
 }
@@ -1918,6 +1946,26 @@ if (PHP_SAPI === 'cli' && in_array('--selftest', $argv ?? [], true)) {
     $ok('a station id passes',             idShape('kl-wl-0230501WL') && idShape('prf-' . md5('x')) && idShape('camera-100003'));
     foreach (['', 'a b', '"x', 'x"><img', "x\n", '-x', str_repeat('a', 65), null, 5] as $badId)
         $ok('an off-shape id fails: ' . json_encode($badId), !idShape($badId));
+
+    echo "\nsiteName():\n";
+    $sn = fn(string $kind, string $name) => ['kind' => $kind, 'name' => $name];
+    $mast = [$sn('siren', 'SIREN TMN. MELAWATI'), $sn('river', 'TAMAN MELAWATI (F2)'),
+             $sn('river', 'TAMAN MELAWATI'), $sn('rainfall', 'TMN MELAWATI')];
+    $ok('a water level names the place, not the siren', siteName($mast) === 'TAMAN MELAWATI');
+    $ok('and the order of the members changes nothing', siteName(array_reverse($mast)) === 'TAMAN MELAWATI');
+    $ok('rain names it where no water level is there',
+        siteName([$sn('siren', 'SIREN X'), $sn('rainfall', 'Taman Y (F2)')]) === 'Taman Y');
+    $ok('the common name beats the shorter one',
+        siteName([$sn('river', 'SG. AB'), $sn('river', 'Sungai  Abu'), $sn('river', 'SUNGAI ABU')]) === 'SUNGAI ABU');
+    $ok('a siren alone with a camera loses the word',
+        siteName([$sn('camera', 'Pekan Kajang'), $sn('siren', 'SIREN PEKAN KAJANG')]) === 'PEKAN KAJANG');
+    $ok('one sensor keeps its tag', siteName([$sn('rainfall', 'Taman Y (F2)')]) === 'Taman Y (F2)');
+    $ok('one siren loses the word', siteName([$sn('siren', 'Siren Parit Mahang')]) === 'Parit Mahang');
+    $ok('a name that is only the word stays', siteName([$sn('siren', 'SIREN')]) === 'SIREN');
+    $ok('SIRENA is not the word', siteName([$sn('siren', 'SIRENA JAYA')]) === 'SIRENA JAYA');
+    $ok('a push message prints the site title',
+        pushBody(['si-1'], ['si-1' => 'danger'], [['id' => 'si-1', 'kind' => 'siren',
+            'name' => 'SIREN TMN. MELAWATI', 'siteName' => 'TAMAN MELAWATI']])['title'] === 'TAMAN MELAWATI at danger');
 
     echo "\npushBody():\n";
     $pSt = [
@@ -4495,6 +4543,14 @@ foreach ($stations as &$s) {
     $s['site'] = $s['id'];
 }
 unset($s);
+
+// One title for each place, computed here once so that the browser and a push message agree.
+$bySite = [];
+foreach ($stations as $i => $s) $bySite[$s['site'] ?? $s['id']][] = $i;
+foreach ($bySite as $at) {
+    $name = siteName(array_map(fn($i) => $stations[$i], $at));
+    foreach ($at as $i) $stations[$i]['siteName'] = $name;
+}
 
 // --- Trend -------------------------------------------------------------------------------------
 // Runs last, over whichever reading won: a rate computed from a level we then overrode would be a

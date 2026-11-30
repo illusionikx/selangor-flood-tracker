@@ -4,7 +4,7 @@
 
 import { KINDS, STATUS_COLOR, NO_INFO, ALERT_TITLE, NOTICE, NOTICE_KIND } from './config.js';
 import { state } from './state.js';
-import { distKm, isHot, tier, TIER_RANK, isIgnored, noSec, isFav, esc,
+import { siteName, distKm, isHot, tier, TIER_RANK, isIgnored, noSec, isFav, esc,
          warnWhen } from './util.js';
 import { side, openSide, closeSide } from './map.js';
 import { routeName } from './route.js';
@@ -243,7 +243,7 @@ function groupCard(items, kind, t, hereAt) {
         <i class="i i-${(size.get(s.site || s.id) || 1) > 1 ? 'layers' : k.icon}"></i>
         ${fav.has(s.site || s.id)
           ? '<i class="i i-favorite fvm" role="img" aria-label="Favorite"></i>' : ''}
-        <span class="nm">${s.name}<br><small class="muted">${
+        <span class="nm">${siteName([s])}<br><small class="muted">${
           [s.district, s.state].filter(Boolean).join(', ')}${
           n > 1 ? ` · ${n} sensors` : ''}</small></span>
         ${reading(s, t)}

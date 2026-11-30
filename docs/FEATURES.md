@@ -21658,3 +21658,28 @@ and draws the map again. `counts()` in `js/render.js` writes the words, the glyp
 from the preference. `shown()` in `js/map.js` now reads the preference too. It read the box, so the
 new row saved a change that the map did not draw. The sensor kinds do not change the heatmap, by the
 same decision as before: a hidden river kind does not dim the water wash.
+
+## Station titles (2026-11-30)
+
+**A place with several sensors has one title, and alerts do not change it.** The title came from the
+sensor that ranked first. So a triggered siren named the whole mast with its feed name, while the
+water and rain gauges there named the place.
+
+`siteName()` in `api.php` picks the title, once for each place, and each station carries it as
+`siteName`. The browser and the push message read the same field. The rule:
+
+- A water level names the place, then a rain gauge, then a flood gauge. A siren or a camera names it
+  only where none of those is there.
+- Among the names of one kind, the most common one wins, with case and spaces put aside. Then the
+  shortest one.
+- A leading `Siren` and a trailing feed tag such as `(F2)` are cut. Nothing is expanded.
+- A place with one sensor keeps that name, less the leading `Siren`.
+
+The card, the alert list, the table, the search, the toast, the moving strip, the map label, the page
+title and the push message print it. Each sensor section on the card still shows its own feed name
+where that name differs. The lists of favorite, ignored and faulty sensors name sensors, so they keep
+the feed names. So does the camera wall.
+
+**What it does not do.** It takes the feeds' own spelling. On 2026-11-30, 55 places took their title
+from a siren or a camera. `docs/VERIFY.md` holds the sweep that lists them. A payload cached before
+this change has no `siteName`, and the browser then shows the sensor name for up to 5 minutes.

@@ -1101,3 +1101,20 @@ filter on each of them. See `docs/FEATURES.md` for the whole ladder.
 
 **The number is a comparison, never a grade.** It moves with the machine, the window and the
 payload. Take a reading before a change and one after it, in the order above.
+
+## Which merged places take their title from a siren or a camera
+
+A siren or a camera names a place only where no water level, rain gauge or flood gauge is there. This
+sweep lists those places in the live payload. Read each title. A title that does not name a place
+shows a fault in `siteName()` in `api.php`, or a place that the feeds name badly.
+
+```bash
+curl -sk https://flood-exp.test/api.php | node -e "
+let s = ''; process.stdin.on('data', d => s += d).on('end', () => {
+  const m = new Map();
+  for (const x of JSON.parse(s).stations) { const k = x.site || x.id; m.has(k) ? m.get(k).push(x) : m.set(k, [x]); }
+  const odd = [...m.values()].filter(v => v.length > 1 && !v.some(x => ['river', 'rainfall', 'gauge'].includes(x.kind)));
+  for (const v of odd) console.log(v[0].siteName, ' <- ', v.map(x => x.kind + ':' + x.name).join(' | '));
+  console.log(odd.length, 'merged places named by a siren or a camera');
+});"
+```

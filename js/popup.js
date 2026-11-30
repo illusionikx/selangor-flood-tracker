@@ -5,7 +5,7 @@ import { KINDS, SOURCES, SPARK_H, GRAPH_H, NO_INFO, ALERT_TITLE, RIVER_COLOR, RA
          GAUGE_COLOR, RAIN_STOPS, NEAR_MAX_KM, camSrc, WEATHER, MET_NAME,
          ACC_ROWS } from './config.js';
 import { PREFS } from './state.js';
-import { noSec, distKm, hasInfo, hasWx, isStale, color, statusColor, scalePos,
+import { siteName, noSec, distKm, hasInfo, hasWx, isStale, color, statusColor, scalePos,
          levelStops, gaugeStops, gaugeColor, isFav, titleCase, doubted, faultWhy } from './util.js';
 import { nearestOf, nearestCam, nearestLevel, nearestWx, camAlert } from './stations.js';
 
@@ -181,9 +181,9 @@ export const dots = (s, extra = '', lift = false) => `${lift ? extra + favBtn(s.
    six answers. No ignore, because that is a request about one sensor and every sensor's own row
    already offers it. The favorite acts on all of them, which is the one thing this menu can say that
    none of the rows below it can. */
-const siteDots = (lead, ids, all, extra) => `${extra}${favBtn(ids, all)}
+const siteDots = (lead, title, ids, all, extra) => `${extra}${favBtn(ids, all)}
   <button class="icon dots" popovertarget="mnu-site-${lead.id}"
-    data-tip="Details" aria-label="Details and actions for ${lead.name}"><i class="i i-more_vert"></i></button>
+    data-tip="Details" aria-label="Details and actions for ${title}"><i class="i i-more_vert"></i></button>
   <div id="mnu-site-${lead.id}" class="menu surface" popover>
     ${mapLink(lead)}
   </div>`;
@@ -243,7 +243,7 @@ export function camNear(from, cam) {
        picture were two, and a group of two titles each item — which puts a heading over a line that
        is already a name. They belong together anyway: the name says whose view this is. */
     `<ul class="sbody"><li>
-      <div class="place" data-cam="${cam.id}">${cam.name}</div>
+      <div class="place" data-cam="${cam.id}">${siteName([cam])}</div>
       ${camImg(cam, `Latest still from ${cam.name}`)}
     </li></ul>`, ' cam');
 }
@@ -303,7 +303,7 @@ export const camLink = (from, cam) => !cam
   : from.site && from.site === cam.site
     ? nearBtn('photo_camera', `data-cam="${cam.id}"`, 'Webcam', 'On this station')
     : nearBtn('photo_camera', `data-cam="${cam.id}"`, 'Nearest webcam',
-        `${cam.name} · ${distKm(from, cam).toFixed(1)} km`);
+        `${siteName([cam])} · ${distKm(from, cam).toFixed(1)} km`);
 
 /* The reverse, for a camera standing on its own. Every other card offers the nearest picture. A
    camera card offered nothing, and a picture of water is a question about a number — "is that high?"
@@ -319,7 +319,7 @@ export const camLink = (from, cam) => !cam
 export const levelLink = (from, s) => !s
   ? nearBtn(KINDS.river.icon, 'aria-disabled="true"', 'Nearest water level', 'None nearby')
   : nearBtn(KINDS.river.icon, `data-go="${s.id}"`, 'Nearest water level',
-      `${s.name} · ${distKm(from, s).toFixed(1)} km · ${s.level} m`);
+      `${siteName([s])} · ${distKm(from, s).toFixed(1)} km · ${s.level} m`);
 
 export function meter(s) {
   const max = s.danger || s.warning || s.alert;
@@ -645,8 +645,8 @@ const region = s => {
    looked at. `data-go` is the jump every other list already uses (see ui.js), so this costs one
    attribute: it centres the pin and names it on the map for the length of the ripple.
    Emitted after the heart, because the CSS reserves that corner with an adjacent-sibling rule. */
-const goName = s =>
-  `<div class="popname" data-go="${s.id}">${titleCase(s.name)}</div>`;
+const goName = (s, name) =>
+  `<div class="popname" data-go="${s.id}">${titleCase(name)}</div>`;
 
 /* This code reads the hour in Malaysia. It does not read the hour where the reader sits.
    Every time on this page is MYT, because JPS stamps its readings that way. A moon beside a
@@ -843,7 +843,7 @@ export function popup(s) {
   const near = s.kind === 'camera' ? levelLink(s, nearestLevel(s)) : camLink(s, nearestCam(s));
   return `<div class="pophead">
       ${dots(s, near, true)}
-      ${goName(s)}
+      ${goName(s, siteName([s]))}
       ${region(s)}
       ${kindRow([s])}
     </div>
@@ -894,6 +894,7 @@ const kindRow = members => {
 export function sitePopup(members) {
   if (members.length === 1) return popup(members[0]);
   const lead = members[0];
+  const title = siteName(members);
   const hasCam = members.some(m => m.kind === 'camera');
   /* Set only when every sensor here is a favorite, because this row acts on all of them and has to
      state exactly what one press will undo. The pin on the map uses the opposite rule — any one
@@ -906,8 +907,8 @@ export function sitePopup(members) {
      and a webcam glyph together — and by then the pair owed the title 108px of a 328px line. One
      control costs it 68. Emitted first, because the CSS reserves the room with a sibling rule. */
   return `<div class="pophead">
-      ${siteDots(lead, favIdList, favAll, hasCam ? '' : camLink(lead, nearestCam(lead)))}
-      ${goName(lead)}
+      ${siteDots(lead, title, favIdList, favAll, hasCam ? '' : camLink(lead, nearestCam(lead)))}
+      ${goName(lead, title)}
       ${region(lead)}
       ${kindRow(members)}
     </div>
@@ -915,7 +916,7 @@ export function sitePopup(members) {
     ${camFirst(members).map(m => sensorSec(m.id, `
         ${kindGlyph(KINDS[m.kind].icon, hasInfo(m) ? KINDS[m.kind].color : 'var(--muted)')}
         <b>${KINDS[m.kind].one || KINDS[m.kind].label}</b>
-        ${m.name !== lead.name ? `<span class="muted">${m.name}</span>` : ''}
+        ${m.name !== title ? `<span class="muted">${m.name}</span>` : ''}
         ${dots(m)}`, sensorBody(m))).join('')}`;
 }
 
@@ -984,7 +985,7 @@ export function herePopup(e, loaded) {
     return sensorSec(s.id, `${title}
         <span class="muted">${distKm(at, s).toFixed(1)} km</span>
         ${dots(s)}`,
-      `<div class="place" data-go="${s.id}">${s.name}</div>
+      `<div class="place" data-go="${s.id}">${siteName([s])}</div>
       ${region(s)}
       ${sensorBody(s)}`);
   }).join('');

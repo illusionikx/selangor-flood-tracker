@@ -11,7 +11,7 @@
 
 import { KINDS } from './config.js';
 import { state } from './state.js';
-import { el, isHot, isStale, tier, isIgnored } from './util.js';
+import { siteName, el, isHot, isStale, tier, isIgnored } from './util.js';
 import { flashTo } from './map.js';
 import { byId } from './stations.js';
 
@@ -52,7 +52,7 @@ const rows = list => list.slice(0, LIST).map(s => {
     : `Reaches danger ${s.eta != null && s.eta < 1 ? 'within the hour' : `in ~${s.eta} h`}`;
   return `<button class="trow" data-go="${s.id}">
     <i class="i i-${KINDS[s.kind].icon}" style="--c:${KINDS[s.kind].color}"></i>
-    <span class="ttext"><span class="tname">${s.name}</span><span class="twhy">${why}</span></span>
+    <span class="ttext"><span class="tname">${siteName([s])}</span><span class="twhy">${why}</span></span>
   </button>`;
 }).join('');
 
