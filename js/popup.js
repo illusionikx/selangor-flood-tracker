@@ -1575,13 +1575,9 @@ export function rainAcc(acc, from, head = true) {
     <div class="accx">${rows.map(([, label, r]) =>
       `<span${/\d/.test(label) ? ' class="num"' : ''}>${label}${
         r && r[1] ? `<sup>${'*'.repeat(r[1])}</sup>` : ''}</span>`).join('')}</div>
-    ${star ? '<div class="muted">* Derived from archived readings.</div>' : ''}
-    ${/* One sentence, and no clock time. The shortfall is the claim the mark makes, and the hour the
-          records start at is a fact about this server rather than about rain. Both long windows carry
-          this mark together on a young archive: they anchor to the same earliest record, so they draw
-          one number twice, and the remark is what says why. The per-column readout carries the span,
-          which is where a reader who wants the size of the shortfall goes. */''}
-    ${short ? '<div class="muted">** Measured over a shorter period.</div>' : ''}
+    ${/* One muted line for both marks, and no clock time. The two stood as a paragraph each. */''}
+    ${star ? `<div class="muted">* From stored readings.${
+      short ? ' ** Over a shorter period.' : ''}</div>` : ''}
   </div>`;
 }
 

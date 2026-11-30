@@ -45,7 +45,8 @@ function drawHead() {
      `<i class="i i-${KINDS[k].icon}" style="color:${KINDS[k].color}"></i>`])];
   el('dataHead').innerHTML = `<tr class="chead">${cols
     .map(([key, label, icon]) => `<th data-sort="${key}" tabindex="0"${
-      sortCol === key ? ' class="on" aria-sort="' + (sortDir > 0 ? 'ascending' : 'descending') + '"' : ''}>${
+      sortCol === key ? ' class="on" aria-sort="' + (sortDir > 0 ? 'ascending' : 'descending') + '"'
+                      : ' aria-sort="none"'}>${
       icon}${label}${sortCol === key ? arrow() : ''}</th>`).join('')}</tr>`;
   el('dataSort').innerHTML =
     `Sort: ${cols.find(c => c[0] === sortCol)[1]}${arrow()}`;
@@ -182,6 +183,10 @@ function siteGroups() {
   return groups;
 }
 
+/* A kind this place does not have. CSS draws a cross over the cell. The dash stays for a screen
+   reader, and it draws in no color. */
+const EMPTY = '<td class="k empty"><span class="dash">—</span></td>';
+
 export function dataTable() {
   const q = el('dataFind').value.trim().toLowerCase();
 
@@ -218,17 +223,24 @@ export function dataTable() {
      remove its row and cell structure, and a screen reader reads this as a table with seven
      columns. `js/keys.js` presses the row on Enter and Space. A row with no coordinate opens
      nothing, so it takes neither. */
+  /* The line under the name. Under its district head a row states its basin, and a row with no basin
+     states its district. A sorted table has no heads, so there the row states both. One line, cut
+     with an ellipsis, so a row has one of two heights. */
+  const under = lead => {
+    const place = [lead.district, lead.state].filter(Boolean).join(', ');
+    return flat ? [place, lead.basin].filter(Boolean).join(' · ') : lead.basin || place;
+  };
   const row = ({ key, members, lead, title }) => `<tr${lead.lat && lead.lng
     ? ` data-mast="${key}" tabindex="0"` : ''}>
     <td class="nm">
-      <div class="popname">${titleCase(title)}</div>
-      <div class="muted">${flat ? `${lead.district}, ${lead.state} · ` : ''}${
-        lead.basin || 'basin n/a'}</div>
-      ${lead.lat && lead.lng ? '' : '<div class="muted nomap">not on the map · no coordinates</div>'}
+      <div class="popname">${title}</div>
+      ${lead.lat && lead.lng ? `<div class="muted dline">${under(lead)}</div>`
+        : '<div class="muted dline nomap">Not on the map · no coordinates</div>'}
     </td>
     ${KIND_RANK.map(k => {
       const own = members.filter(m => m.kind === k);
-      return `<td class="k">${own.length ? cell(own, lead) : '<span class="dash">—</span>'}</td>`;
+      // The hover panel takes the row's own title, and not the lead sensor's name.
+      return own.length ? `<td class="k">${cell(own, { ...lead, name: title })}</td>` : EMPTY;
     }).join('')}
   </tr>`;
 
@@ -243,11 +255,11 @@ export function dataTable() {
     ? `<tr class="here">
         <td class="nm">
           <div class="popname">My location</div>
-          <div class="muted">Nearest reporting station per sensor</div>
+          <div class="muted dline">Nearest station per sensor</div>
         </td>
         ${KIND_RANK.map(k => {
           const s = k === 'camera' ? nearestCam(here) : nearestOf(k, here);
-          if (!s) return '<td class="k"><span class="dash">—</span></td>';
+          if (!s) return EMPTY;
           // Cloned with the distance in the name, so the panel that opens on the badge says which
           // station this is and how far — the one thing this row must not leave implicit.
           return `<td class="k">${cell([{ ...s, name: `${siteName([s])} · ${distKm(here, s).toFixed(1)} km` }],
@@ -262,11 +274,16 @@ export function dataTable() {
   el('dataList').innerHTML = phone.matches ? listRows(groups, flat) : '';
   if (phone.matches) { el('dataBody').innerHTML = ''; return; }
 
-  el('dataBody').innerHTML = hereRow + (flat
+  /* **An empty row that gives the body its column widths.** The head and the body are two fixed
+     layout tables, and each takes its widths from its own first row. A district head spans every
+     column, so without this row the body split into equal columns and left the head behind. */
+  const sizer = `<tr class="sizer" aria-hidden="true"><td class="nm"></td>${
+    '<td class="k"></td>'.repeat(KIND_RANK.length)}</tr>`;
+
+  el('dataBody').innerHTML = sizer + hereRow + (flat
     ? groups.flatMap(d => d.masts).sort(byCol).map(row).join('')
-    : groups.map(d => `<tr class="dhead"><th colspan="${KIND_RANK.length + 1}"><span class="dname">${d.district}
-        <span class="muted">${d.state} · ${d.masts.length} location${
-          d.masts.length > 1 ? 's' : ''}</span></span>
+    : groups.map(d => `<tr class="dhead"><th colspan="${KIND_RANK.length + 1}"><span class="dname subtitle">${
+        d.district} · ${d.state} · ${d.masts.length} location${d.masts.length > 1 ? 's' : ''}</span>
       </th></tr>` + d.masts.sort(byCol).map(row).join('')).join(''))
     || `<tr><td class="none muted" colspan="${KIND_RANK.length + 1}">Nothing matches that.</td></tr>`;
 }
@@ -349,7 +366,13 @@ el('dataList').onclick = e => {
    is the other way round: the level is the answer, and the status is carried in its colour.
 
    The repository owner reversed the chip on 2026-08-26, after seeing it on screen. */
-const pill = (text, c, hook = '') => `<span class="badge" style="--c:${c}"${hook}>${text}</span>`;
+const LOUD = ['var(--s-alert)', 'var(--s-warning)', 'var(--s-danger)'];
+/* A state in words. Only one that needs attention takes a filled pill, in the amber or the red that
+   `color()` answered. A quiet state is plain muted text, and no state takes its kind color. */
+const stateWord = (text, c, hook = '') => LOUD.includes(c)
+  ? `<span class="badge" style="--c:${c}"${hook}>${text}</span>`
+  : `<span class="quiet"${hook}>${text}</span>`;
+const sentence = t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
 
 /* Rain intensity on the server's own rainStatus() cutoffs (>0 / >10 / >30 / >60 mm an hour), short
    enough for a column. **The word is here and the colour is not.** The colour comes from `color()`,
@@ -358,7 +381,7 @@ const pill = (text, c, hook = '') => `<span class="badge" style="--c:${c}"${hook
    and *very heavy* the same red while the pin drew violet and red. Two answers to one question, in
    two files. The column also skipped `raining()`, so a gauge whose own odometer denied its reading
    still drew a red pill beside a violet pin. */
-const RAIN = ['dry', 'light', 'moderate', 'heavy', 'very heavy'];
+const RAIN = ['Dry', 'Light', 'Moderate', 'Heavy', 'Very heavy'];
 
 /* What a cell is hiding: the sensors behind a merged reading, or a sensor whose own name differs from
    the place it sits at. Both used to cost a line under the badge; both are now one marker.
@@ -373,22 +396,18 @@ const RAIN = ['dry', 'light', 'moderate', 'heavy', 'very heavy'];
 // coloured number where it is a measurement. Anything else and you would be translating between two
 // languages to check one figure against another.
 const tipVal = m => {
-  if (!hasInfo(m)) return pill('offline', NO_INFO);
+  if (!hasInfo(m)) return stateWord('Offline', NO_INFO);
   const val = text => `<b style="color:${color(m)}">${text}</b>`;
-  // color(m), not statusColor(): an idle siren takes its own kind pink, never the status green.
   if (m.kind === 'siren') {
-    return !m.online ? pill('offline', NO_INFO)
-      : m.status > 0 ? pill('triggered', color(m)) : pill('idle', color(m));
+    return !m.online ? stateWord('Offline', NO_INFO)
+      : stateWord(m.status > 0 ? 'Triggered' : 'Idle', color(m));
   }
-  if (m.kind === 'camera') return pill(m.image ? 'has a feed' : 'offline',
-    m.image ? KINDS.camera.color : NO_INFO);
+  if (m.kind === 'camera') return stateWord(m.image ? 'Has a feed' : 'Offline', NO_INFO);
   if (m.kind === 'river') return val(`${m.level} m`);
-  if (m.kind === 'rainfall') {
-    const st = Math.max(0, m.status);
-    return pill(RAIN[st] || RAIN[0], color(m)) + val(`${m.hourly} mm/h`);
-  }
+  if (m.kind === 'rainfall')
+    return stateWord(RAIN[Math.max(0, m.status)] || RAIN[0], color(m)) + val(`${m.hourly} mm/h`);
   const [, , label] = gaugeState(m);
-  return pill(label, gaugeColor(m)) + val(`${Math.abs(m.depth)} m`);
+  return stateWord(sentence(label), gaugeColor(m)) + val(`${Math.abs(m.depth)} m`);
 };
 
 /* Returns [hook, panel]: an attribute to hang on whatever the cell already draws, and the panel
@@ -406,6 +425,7 @@ const tipVal = m => {
 const trend = m => {
   const [title, html] = trendBlock(m);
   // A rainfall block carries its totals inside, under `Trends & Totals`, the same as the card.
+  // The label is a plain section label here.
   return html ? `<div class="subhead">${title}</div>${html}` : '';
 };
 
@@ -418,8 +438,8 @@ function summary(own, lead, scope) {
   const id = `sum-${scope}${own[0].id}`;
   return [` data-pop="${id}"`,
     `<div id="${id}" class="tipbox" popover>
-      <div class="tiphead">${own.length > 1
-        ? `${own.length} sensors here, summarised` : own[0].name}</div>
+      <div class="tiphead">${own.length > 1 ? lead.name : own[0].name}</div>
+      ${own.length > 1 ? `<div class="muted">${own.length} sensors here, summarized</div>` : ''}
       ${own.length > 1
         ? own.map((m, i) => `<div class="tiprow"><span>${m.name}</span>
             <span class="tv">${tipVal(m)}</span></div>${graphs[i]}`).join('')
@@ -429,76 +449,50 @@ function summary(own, lead, scope) {
 
 /* A bar under the level, on the same piecewise scale as the popup's meter — the thresholds bunch
    above 88% of a linear bar, so a linear one would show "safe" and "at alert" as the same picture.
-   No labels at 120px wide: the number above it is the reading, this is only the shape of it. */
-function gauge(m, hook) {
-  const max = m.danger || m.warning || m.alert;
+   `color()` and not `statusColor()`, so the bar and the reading over it state one answer. */
+function bar(m) {
   const stops = levelStops(m);   // the meter's scale, not a copy of it — see util.js
   if (!stops) return '';
-
-  // Bar left, figure right, so both edges line up down the column. Past the danger mark the number
-  // is replaced by a triangle: "112%" is a percentage you have to stop and reason about, and this
-  // column is scanned. The exact figure is in the row's own hover panel, which `hook` opens.
-  // It carried a `title` too, so one element raised a native tooltip and a styled panel at once.
-  const pc = m.level / max * 100;
-  return `<div class="gline"${hook}>
-      <div class="minibar">
-        ${/* `color()` and not `statusColor()`: the bar and the number under it state one river's
-              level, and they drew two different answers for it. A river at its normal level had a
-              green bar over a blue figure. One function says what a sensor's colour is. */''}
-        <span style="width:${scalePos(m.level, stops).toFixed(1)}%;background:${color(m)}"></span>
-        ${stops.slice(1, -1).map(([, p]) => `<i style="left:${p}%"></i>`).join('')}
-      </div>
-      ${pc >= 100
-        ? `<i class="i i-warning pc" style="color:${statusColor(3)}"></i>`
-        : `<span class="pc muted">${pc.toFixed(0)}%</span>`}
-    </div>`;
+  return `<div class="minibar">
+      <span style="width:${scalePos(m.level, stops).toFixed(1)}%;background:${color(m)}"></span>
+      ${stops.slice(1, -1).map(([, p]) => `<i style="left:${p}%"></i>`).join('')}
+    </div>
+    <div class="cvs">${(m.level / (m.danger || m.warning || m.alert) * 100).toFixed(0)}% of danger</div>`;
 }
 
+/* **The reading leads every cell, and the words under it say what it means.** The reading is large,
+   in the mono face and in `color()`. A siren has no reading, so its state is the whole cell. */
 function cell(own, lead, scope = '') {
   const m = merge(own);
   const [hook, panel] = summary(own, lead, scope);
-  const wrap = inner => `<div class="cv">${inner}</div>${panel}`;
-  // Kinds with no badge to hang the hook on get their own line for it.
-  const line = inner => `<div class="line"${hook}>${inner}</div>`;
+  const wrap = (inner, h = hook) => `<div class="cv"${h}>${inner}</div>${panel}`;
+  const read = text => `<div class="rdg" style="color:${color(m)}">${text}</div>`;
 
-  // color(m), not statusColor(): an idle siren takes its own kind pink, never the status green.
-  if (m.kind === 'siren') {
-    return wrap(!hasInfo(m) || !m.online ? pill('offline', NO_INFO, hook)
-      : pill(m.status > 0 ? 'triggered' : 'idle', color(m), hook));
-  }
   if (m.kind === 'camera') {
+    // The button carries the hook itself, so a tap on it opens the picture and not the panel.
     return wrap(m.image
-      ? `<button class="shotbtn" data-shot="${camSrc(m)}"${hook}
+      ? `<button class="textbtn shotbtn" data-shot="${camSrc(m)}"${hook}
            data-cap="Latest still from ${m.name}" data-name="${m.name}"
            ><i class="i i-photo_camera"></i>Show image</button>`
-      : pill('offline', NO_INFO, hook));
+      : stateWord('Offline', NO_INFO), m.image ? '' : hook);
   }
-  if (!hasInfo(m)) return wrap(pill('offline', NO_INFO, hook));
+  if (m.kind === 'siren') {
+    return wrap(!hasInfo(m) || !m.online ? stateWord('Offline', NO_INFO)
+      : stateWord(m.status > 0 ? 'Triggered' : 'Idle', color(m)));
+  }
+  if (!hasInfo(m)) return wrap(stateWord('Offline', NO_INFO));
 
-  // Bar on top, number under it — the same shape as every other column, where the state leads and
-  // the measurement is the line beneath it. Without a danger mark there is no bar to draw, so the
-  // number stands alone and says why.
-  if (m.kind === 'river') {
-    const bar = gauge(m, hook);
-    return wrap(bar
-      ? bar + `<div class="val"><b style="color:${color(m)}">${m.level} m</b></div>`
-      : line(`<b style="color:${color(m)}">${m.level} m</b>`)
-        + '<div class="val muted">No danger mark</div>');
-  }
-  if (m.kind === 'rainfall') {
-    // `color()`, so the pill, the pin and the card cannot disagree about one gauge. It also carries
-    // `raining()`: a gauge whose own odometer denies its reading drops back to the kind violet.
-    const st = Math.max(0, m.status);
-    return wrap(`${pill(RAIN[st] || RAIN[0], color(m), hook)}<div class="val"><span class="num">${
-      m.hourly} mm</span><span class="muted">/h</span></div>`);
-  }
+  if (m.kind === 'river')
+    return wrap(read(`${m.level} m`) + (bar(m) || '<div class="cvs">No danger mark</div>'));
+  if (m.kind === 'rainfall')
+    // `color()` carries `raining()`: a gauge whose own odometer denies its reading stays quiet.
+    return wrap(read(`${m.hourly} mm/h`)
+      + stateWord(RAIN[Math.max(0, m.status)] || RAIN[0], color(m)));
   // Gauge: depth over a flood-prone spot, so negative is dry ground, not a missing reading.
-  // Word comes from the popup's own gaugeState(), so a pin and its row can never say different
-  // things about the same status.
   const [, , label] = gaugeState(m);
-  return wrap(`${pill(label, gaugeColor(m), hook)}<div class="val">${
-    m.depth > 0 ? `<span class="num">${m.depth} m</span><span class="muted"> deep</span>`
-                : `<span class="muted"><span class="num">${Math.abs(m.depth)} m</span> below</span>`}</div>`);
+  const where = m.depth > 0 ? 'above the marker' : 'below the marker';
+  return wrap(read(`${Math.abs(m.depth)} m`) + (LOUD.includes(gaugeColor(m))
+    ? stateWord(sentence(label), gaugeColor(m)) : `<div class="cvs">${where}</div>`));
 }
 
 /* CSS anchor positioning would do this, but it is Chromium-only — so the panel is placed by hand on
@@ -506,11 +500,16 @@ function cell(own, lead, scope = '') {
 el('dataBody').addEventListener('toggle', e => {
   const box = e.target;
   if (e.newState !== 'open' || !box.matches('.tipbox')) return;
-  const r = document.querySelector(`[data-pop="${box.id}"]`).getBoundingClientRect();
-  box.style.left = `${Math.max(8, Math.min(r.right - box.offsetWidth, innerWidth - box.offsetWidth - 8))}px`;
-  // Below the marker, unless that would run off the bottom — then above it.
-  box.style.top = r.bottom + box.offsetHeight + 8 < innerHeight
-    ? `${r.bottom + 6}px` : `${r.top - box.offsetHeight - 6}px`;
+  const hook = document.querySelector(`[data-pop="${box.id}"]`);
+  const r = hook.getBoundingClientRect(), row = hook.closest('tr').getBoundingClientRect();
+  /* **Never over the row it describes.** Below the row, or above it near the bottom edge. Where
+     neither side holds the whole panel, the larger side takes it and the panel scrolls. */
+  box.style.maxHeight = '';
+  const below = innerHeight - row.bottom - 12, above = row.top - 12;
+  const under = box.offsetHeight <= below || (box.offsetHeight > above && below >= above);
+  box.style.maxHeight = `${Math.max(0, under ? below : above)}px`;
+  box.style.top = under ? `${row.bottom + 4}px` : `${row.top - 4 - box.offsetHeight}px`;
+  box.style.left = `${Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8))}px`;
 }, true);
 
 /* Hover opens it too, for mice. No `title` anywhere near this: a native tooltip would sit on top of

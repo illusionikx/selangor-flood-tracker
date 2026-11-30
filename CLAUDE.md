@@ -781,6 +781,8 @@ order that file holds them. A trap names itself here, and the file states the ev
 - The phone search view cannot depend on the field's focus.
 - A `<style>` inside inline SVG styles the whole page.
 - A place takes its title from `siteName`, and never from its lead sensor.
+- Only the name can make a table row taller.
+- The table body needs its sizing row.
 
 ## Conventions
 

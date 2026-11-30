@@ -4156,3 +4156,11 @@ and `--muted` flip with the theme while the picture behind them does not. White 
   `members[0].name` for a place. A list of single sensors, such as the favorites, keeps the sensor's
   own name. The table merges stations over 200 m, which is wider than a place in `api.php`, so there
   the member whose kind best names a place speaks.
+- **Only the name can make a table row taller.** `table.data td` states 64px, a wrapped name makes 77px, and every cell's content
+  fits inside it. A third line in a cell, or a line under the name that wraps, makes a third row
+  height. `.dline` is `nowrap` with an ellipsis for that reason.
+- **The table body needs its sizing row.** `#dataHead` and `#dataBody` are two `table-layout: fixed`
+  tables, and each takes its column widths from its own first row. A district head spans every column.
+  With one first, the body split into equal columns and did not line up with the head. It showed for a
+  reader with no location fix, because the "My location" row is otherwise first. `dataTable()` writes
+  `tr.sizer` before every other row.

@@ -1580,15 +1580,6 @@ body.railopen.kbmode #rail .railfab[data-key]::after { margin-inline-start: 12px
 /* The old two-rule block for these fields is gone. It stated a width, a margin and an 8px corner
    that the row above now owns. */
 
-/* The table's stand-in for a popup's still: no room for the image itself in a row, so it opens the
-   same lightbox the popup image does. */
-.shotbtn {
-  display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; cursor: pointer;
-  font: 500 11px Roboto, sans-serif; color: var(--accent);
-  background: none; border: 1px solid var(--outline); border-radius: 999px;
-}
-.shotbtn:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-
 /* **The table carries NO left inset, and the sticky cells carry it instead.** This rule held
    `padding-left: var(--pane)` for a while. Blink pins a sticky box to the scroller's PADDING edge,
    so the name column stuck 16px in from the dialog's edge. The readings then scrolled through that
@@ -1612,7 +1603,7 @@ table.data { flex: 1; display: block; overflow: auto; width: 100%; border-collap
    the widest heading, `Flood gauge`, needs 93.5px with its glyph and its own padding. The sort
    arrow adds 22px to whichever column carries it, which still fits. Re-measure before widening a
    heading, because fixed layout truncates rather than stretches. */
-table.data thead, table.data tbody { display: table; table-layout: fixed; width: 100%; min-width: 820px; }
+table.data thead, table.data tbody { display: table; table-layout: fixed; width: 100%; min-width: 940px; }
 table.data thead { position: sticky; top: 0; z-index: 4; }
 /* Two sticky rows, so the offset has to be hard-coded: the column headings sit at the top and the
    district headings park just under them. `.dhead th`'s own `top` states `.chead th`'s height.
@@ -1652,26 +1643,22 @@ table.data .chead .i { margin-right: 5px; vertical-align: -.15em; }
    This head is M3's list subheader, the same component `.nsub`, `#settingsBox h3` and
    `#dataCount` already draw. Read the size, weight and tracking off their tokens, never as
    literals. */
+/* **One line at one height, in the brand `.subtitle` on a `surface-container` band.** The face and
+   the ink come from the class on `.dname`, so this states the box alone. */
 table.data .dhead th {
   position: sticky; top: 56px; z-index: 2; text-align: left; padding: 0 var(--pane);
-  min-height: 48px;
-  color: var(--muted); text-transform: none;
-  font-size: var(--md-sys-typescale-title-small-size);
-  line-height: var(--md-sys-typescale-title-small-line-height);
-  font-weight: var(--md-sys-typescale-title-small-weight);
-  letter-spacing: var(--md-sys-typescale-title-small-tracking);
-  background: var(--hover); border-bottom: 1px solid var(--outline);
+  height: 32px; white-space: nowrap;
+  background: var(--md-sys-color-surface-container); border-bottom: 1px solid var(--outline);
 }
 table.data .dhead .dname { position: sticky; left: var(--pane); display: inline-block; }
-table.data .dhead .muted { margin-left: 6px; }
 /* Not a mast and not clickable — it is a reading of where you are, not a place you can fly to. */
-table.data tr.here > td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+table.data tr.here > td { background: var(--md-sys-color-surface-container-high); }
 /* **No rail on the leading edge, and the tint carries the row alone.** The name cell drew
    `inset 3px 0 var(--accent)` and the repository owner cut it on 2026-08-26. The tint already
    marks the row across its whole width, so the rail stated the same thing a second time on one
    cell of it. */
 table.data tr.here td.nm {
-  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  background: var(--md-sys-color-surface-container-high);
 }
 table.data tr[data-mast] { cursor: pointer; }
 /* **M3's state layer**, at the percentages `css/base.css` derives from the vendored state scale.
@@ -1689,21 +1676,32 @@ table.data tr[data-mast]:active > td {
 }
 /* No coordinates upstream, so nothing to fly to — say so rather than offer a jump that goes nowhere. */
 table.data .nomap { font-style: italic; }
-/* This padding wraps `.shotbtn` ("Show image") to two lines at 360px, in most camera cells. 88px
-   of content width is not enough for the icon, the gap and the words.
-
-   Ruled: accept it. In 87 of 89 wrapped cells the row already needs that height for another
-   cell, so the row does not grow. Only 2 rows grow, by about 20px, at one breakpoint, on a
-   table that already scrolls sideways there. A phone-only exception on this rule trades the one
-   inset back for two rows. */
-table.data td { padding: 10px var(--pane); border-bottom: 1px solid var(--outline); vertical-align: top; }
+/* **Two row heights and no more: 64px with a name on one line, 77px with a name on two.** The cells
+   fit inside 64px, so only the name can make a row taller. Every cell is centered. */
+table.data td {
+  height: 64px; padding: 0 var(--pane); border-bottom: 1px solid var(--outline);
+  vertical-align: middle;
+}
+table.data td.nm { padding-block: 10px; }
+/* The sizing row draws nothing. It keeps the inline padding, which the column widths count. */
+table.data tr.sizer > td { height: 0; padding-block: 0; border-bottom: 0; }
+/* The station name in capitals, as the card title and the alert list show it. The text is the
+   feed's own. Two lines at most. */
+table.data td.nm .popname {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  margin: 0; font-family: Roboto, sans-serif; font-size: 14px; line-height: 20px; font-weight: 500;
+  text-transform: uppercase;
+}
+table.data td.nm .dline {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 16px;
+}
 /* The location freezes while the readings scroll under it — a row of numbers with the place name
    scrolled off is unreadable. Sticky needs its own background, or the cells slide through it. */
 /* **`padding-left: var(--pane)` and `border-box`.** The inset left `table.data` for this cell —
    see the comment there. `border-box` keeps the stated 220px and 160px as the column's real width,
    so the inset moves no column and the phone check still reads 160. */
 table.data td.nm, table.data .chead th:first-child {
-  position: sticky; left: 0; width: 220px; min-width: 220px; padding-left: var(--pane);
+  position: sticky; left: 0; width: 260px; min-width: 260px; padding-left: var(--pane);
   box-sizing: border-box;
   background: var(--surface); border-right: 1px solid var(--outline);
 }
@@ -1720,37 +1718,25 @@ table.data td.k, table.data .chead th:not(:first-child) { width: 120px; }
 table.data td.k { font-size: 12px; font-variant-numeric: tabular-nums; }
 table.data td.none { text-align: center; padding: 28px; }
 
-/* Compact: 120px columns can't carry popup-sized type, and the badge is the thing being scanned. */
-table.data .cv b { font-weight: 500; font-size: 13px; }
-table.data .cv .val { margin-top: 3px; font-size: 11px; line-height: 1.35; }
-table.data .cv .val b { font-size: 12px; font-weight: 500; }
-table.data .cv .muted { font-size: 11px; }
-/* A status badge fills its cell, so the colour band itself lines up down the column and can be read
-   without reading the word.
-
-   The repository owner reversed the M3 assist chip that stood here on 2026-08-26, after seeing it
-   on screen. This rule is back to what it was before that chip. */
-table.data .cv .badge {
-  display: flex; width: 100%; justify-content: center; margin: 0;
-  padding: 3px 4px; font-size: 10px; letter-spacing: .2px;
+/* A reading, then what it means. The reading is the large thing in the column. */
+table.data .cv .rdg { font-size: 16px; line-height: 22px; font-weight: 500; white-space: nowrap; }
+table.data .cv .cvs { font-size: 11px; line-height: 14px; color: var(--muted); white-space: nowrap; }
+table.data .quiet { font-size: 13px; line-height: 18px; color: var(--muted); }
+/* **A pill is for a state that needs attention, and it is filled.** `label-medium`, sentence case,
+   with a near-black ink that reads on the amber and on the red. */
+table.data .badge {
+  display: inline-flex; margin: 0; padding: 1px 8px; border-radius: var(--md-sys-shape-corner-full);
+  background: var(--c); color: #101314; text-transform: none;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
 }
-table.data .shotbtn { width: 100%; justify-content: center; }
-/* Marks a merged cell and carries the breakdown in its title. Pushed to the far edge of whatever it
-   sits in — inside the badge for the kinds that have one, on its own line for the kinds that don't. */
-table.data .cv .line { display: flex; align-items: center; gap: 6px; }
-/* The popup's meter shrunk to a column: same piecewise scale, no labels — the number above it is
-   the reading, this is only its shape. */
-/* As tall as a badge, so a column of levels and a column of states scan at the same rhythm. */
-table.data .gline { display: flex; align-items: center; gap: 5px; }
-/* Fixed width on the figure, not just on the bar: the triangle is narrower than "100%", and without
-   it the bar would be a few pixels longer on exactly the rows you are comparing against the others. */
-table.data .gline .pc {
-  flex: none; width: 28px; text-align: right;
-  font-size: 11px; font-variant-numeric: tabular-nums;
-}
-table.data .gline i.pc { font-size: 14px; width: 28px; background-position: right center; }
+/* The app's own text button, drawn in by its padding so that its glyph sits on the column edge. */
+table.data .shotbtn { margin-left: -8px; padding: 0 8px; gap: 6px; white-space: nowrap; }
+/* The popup's meter shrunk to a column: same piecewise scale, no labels. */
 table.data .minibar {
-  position: relative; flex: 1; min-width: 0; height: 18px;
+  position: relative; height: 4px; margin: 2px 0; max-width: 140px;
   border-radius: 999px; overflow: hidden;
   background: color-mix(in srgb, var(--on-surface) 13%, transparent);
 }
@@ -1802,6 +1788,13 @@ table.data button[data-pop] { cursor: pointer; }
   letter-spacing: var(--md-sys-typescale-title-small-tracking);
   text-transform: none;
 }
+/* The panel's own title takes the card title's face, and its section label is plain words. */
+.tipbox .tiphead {
+  font-family: Archivo, Roboto, sans-serif; font-stretch: 125%; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .02em; color: var(--on-surface);
+}
+.tipbox .subhead { margin: 8px 0 4px; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.tipbox { overflow-y: auto; }
 .tipbox .tiprow { display: flex; gap: 12px; align-items: baseline; padding: 3px 0; }
 /* General sibling, not adjacent: a merged panel now puts each sensor's graph between its rows, so
    `+` would only ever match the second row of a graph-less kind. */
@@ -1927,17 +1920,18 @@ table.data button[data-pop] { cursor: pointer; }
 .dots { width: 28px; height: 28px; font-size: 18px; margin-left: auto; }
 .sensorhead .dots { margin-left: auto; }
 
-/* The panel sits inside a cell in the DOM, so the cell's badge rules reach it — top layer changes
-   where a thing paints, not what selectors match it. Undo the full-width cell treatment here. */
-table.data .tipbox .badge {
-  position: static; display: inline-flex; width: auto; margin: 0;
-  padding: 2px 8px; font-size: 10px; transform: none;
-}
-/* Inside a badge the marker is taken out of the flow, not pushed to the end with `margin-left: auto`
-   — that stole width from the centred label and shunted it left. Absolute, with matching padding on
-   both sides, so a cell with a marker and one without still read as the same badge. */
 table.data .cv + .cv { margin-top: 8px; }   /* two of the same kind on one mast */
-table.data .dash { color: var(--outline); }
+table.data .dash { color: transparent; }
+/* **A line between every column, and a cross on a cell with no sensor.** Both take the row rule's
+   own color and 1px. */
+table.data td, table.data .chead th { border-right: 1px solid var(--outline); }
+table.data td:last-child, table.data .chead th:last-child { border-right: 0; }
+table.data td.empty { position: relative; }
+/* A mask, so the color stays a token. `non-scaling-stroke` holds 1px however the cell stretches. */
+table.data td.empty::after, .camempty::after {
+  content: ''; position: absolute; inset: 0; background: var(--outline); pointer-events: none;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' preserveAspectRatio='none'><path d='M0 0L10 10M10 0L0 10' stroke='black' fill='none' vector-effect='non-scaling-stroke'/></svg>") 0 0 / 100% 100% no-repeat;
+}
 
 @media (max-width: 600px) {
   #dataBox { width: 100vw; height: 100dvh; max-width: none; border-radius: 0; border: 0; }
@@ -2057,7 +2051,7 @@ table.data .dash { color: var(--outline); }
    the whole of what keeps the count identical. */
 /* The skeleton must match the grid, or the tiles that replace it land on different columns. */
 #camBox[aria-busy="true"] .skeltiles {
-  display: grid; gap: 6px; padding: 0 var(--pane) var(--pane);
+  display: grid; gap: 1px; padding: 1px var(--pane) var(--pane);
   grid-template-columns: repeat(auto-fill, minmax(min(240px, 45%), 1fr));
   grid-auto-rows: min-content;
 }
@@ -2222,8 +2216,8 @@ table.data .dash { color: var(--outline); }
    sits outside the scroller. So content stops under the bar rather than running up to it. This is
    the same three numbers `.docbody` states. */
 #camGrid {
-  flex: 1; overflow: auto; padding: 0 var(--pane) var(--pane);
-  display: grid; grid-auto-rows: min-content; gap: 6px;
+  flex: 1; overflow: auto; padding: 1px var(--pane) var(--pane);
+  display: grid; grid-auto-rows: min-content; gap: 1px;
   grid-template-columns: repeat(auto-fill, minmax(min(240px, 45%), 1fr));
 }
 
@@ -2251,14 +2245,14 @@ table.data .dash { color: var(--outline); }
 .camtile {
   position: relative; isolation: isolate; display: block; padding: 0; overflow: hidden;
   cursor: pointer; aspect-ratio: 16 / 9; border: 2px solid transparent;
-  /* **M3's filled card.** A `corner-medium` on `surface-container-highest`, which css/base.css
-     bridges onto `--hover`, this app's own container tone. The tile already drew that tone. It drew
-     a 10px corner and answered a pointer with nothing.
-     **The token, never the number.** Every other rounded surface in this file reads the shape
-     scale, and a re-bake has to move all of them at once. */
-  border-radius: var(--md-sys-shape-corner-medium);
+  /* The wall is a table since 2026-11-30. The 1px lines are the shadows of neighbouring cells, which
+     meet in the grid's 1px gap. So a filtered or short row draws no stray line. */
+  box-shadow: 0 0 0 1px var(--outline);
+  border-radius: 0;
   background: var(--hover); color: var(--on-surface); text-align: left;
 }
+/* A place in the last row with no camera. It takes the table's cross. */
+.camempty { position: relative; box-shadow: 0 0 0 1px var(--outline); }
 /* A camera JPS publishes with no coordinate at all — see js/wall.js's tileHtml() and CAM_FIX's own
    comment in api.php for how rare this is meant to stay. `disabled` on the element already stops
    keyboard reach and a click, but a mouse reader judges pressability by look before they ever try —
@@ -2331,7 +2325,8 @@ table.data .dash { color: var(--outline); }
    not. */
 .camname {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 6px;
-  font: 500 12px/1.3 Roboto, sans-serif; color: #fff;
+  /* The face of the station card's place line. `.subtitle` itself states a muted ink and wraps. */
+  font: 500 12px/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: #fff;
   background: linear-gradient(transparent, rgb(0 0 0 / .72));
   text-shadow: 0 1px 3px rgb(0 0 0 / .95);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
