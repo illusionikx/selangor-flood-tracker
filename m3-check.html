@@ -1769,7 +1769,7 @@ async function desktop() {
   is(cs(tp).whiteSpace, 'pre', 'and `.sparktip` honours it, without wrapping on its own');
   is(cs(tp).textAlign, 'center', 'centred, because the box is centred over what it names');
   tp.remove();
-  is(cs(d.getElementById('sideBody')).padding, '12px 24px', 'M3 side sheet body padding');
+  is(cs(d.getElementById('sideBody')).padding, '12px 16px', 'the card body pads to the app bar headline edge');
 
   /* --- the station panel is an M3 LIST, one item per sensor ---
      `.sensor` is the group and paints nothing. `.sensorhead` is the item: a 40px avatar disc, a
@@ -3236,6 +3236,61 @@ async function searchStart() {
   await new Promise(res => setTimeout(res, 400));
 }
 
+/* **One leading edge for a header and the list under it, 2026-11-30.** A card showed two: its title
+   at 16px and its section glyphs at 28px. Fixed markup, never the live payload. */
+async function oneEdge(frame, label) {
+  const { d, r, settle } = await ready(frame);
+  say('--- one leading edge, ' + label + ' ----------------------------------------');
+  settle();
+  const at = el => r(el).left, near = (a, b, what) => is(Math.abs(at(a) - at(b)) <= 1, true,
+    label + ': ' + what + ' (' + Math.round(at(a)) + ' against ' + Math.round(at(b)) + ')');
+  const sheet = d.getElementById('side'), body = d.getElementById('sideBody'),
+        title = d.getElementById('sideTitle');
+  const kept = [title.innerHTML, body.innerHTML];
+  title.innerHTML = '<h2 class="popname">Taman Melawati</h2>';
+  body.innerHTML = `<details class="sensor" open><summary class="sensorhead"><i class="glyph i i-water_drop"></i>
+      <b>Water level</b></summary><ul class="sbody"><li>1.74 m</li></ul></details>
+    <details class="sensor" open><summary class="sensorhead"><i class="glyph i i-campaign"></i><b>Siren</b></summary>
+      <ul class="sbody"><li style="height:1200px">Idle</li></ul></details>`;
+  d.body.classList.add('side');
+  await new Promise(res => setTimeout(res, 600));
+  const glyph = () => body.querySelector('.sensorhead .glyph'), head = title.firstElementChild;
+  near(head, glyph(), 'the card title and the first section glyph');
+  near(head, body.querySelector('.sbody > li'), 'and the readings under it');
+  near(head, body.querySelector('.sensor + .sensor'), 'and the section divider starts there');
+  is(head.scrollWidth <= head.clientWidth, true, label + ': the title is not clipped');
+  /* The collapse is the phone's. The large title scrolls away and keeps its edge, and the small one
+     stands after the Back button, as M3 draws a collapsed bar. */
+  sheet.classList.add('collapsing');
+  sheet.scrollTop = body.scrollTop = 400;
+  sheet.dispatchEvent(new d.defaultView.Event('scroll'));
+  await new Promise(res => setTimeout(res, 600));
+  near(head, glyph(), 'collapsed, the same edge');
+  sheet.scrollTop = body.scrollTop = 0;
+  sheet.dispatchEvent(new d.defaultView.Event('scroll'));
+  sheet.classList.remove('collapsing', 'small');
+
+  body.innerHTML = `<div class="atabs"></div><div class="apane"><details class="alert grouped" open>
+    <summary class="nsub">Sirens sounding</summary><ul class="slist mlist"><li><i class="i i-campaign"></i>
+    <span class="nm">Taman Melawati</span></li></ul></details></div>`;
+  title.innerHTML = '<h2 class="popname">On alert</h2>';
+  await new Promise(res => setTimeout(res, 100));
+  near(title.firstElementChild, body.querySelector('.slist li .i'), 'the alert title and its row glyphs');
+  d.body.classList.remove('side');
+  [title.innerHTML, body.innerHTML] = kept;
+  await new Promise(res => setTimeout(res, 600));
+
+  const box = d.getElementById('settingsBox');
+  box.showModal();
+  near(d.getElementById('settingsTitle'), box.querySelector('#setMain .mrow .glyph'),
+       'the Settings title and its row glyphs');
+  const range = d.createRange();
+  range.selectNodeContents(box.querySelector('#setMain h3'));
+  is(Math.abs(range.getBoundingClientRect().left - at(d.getElementById('settingsTitle'))) <= 1, true,
+     label + ': and the subheader words with them');
+  box.close();
+}
+
 /* M3's state layer: the surface's own content colour at 8% on hover and 10% on press. This row
    took `var(--hover)` on hover and answered a press with nothing.
 
@@ -3575,6 +3630,13 @@ async function warnBody() {
       await camCard();
       /* `camCardState()` reads the CSSOM alone, so ordering after `camCard()` costs nothing. */
       await camCardState();
+      await oneEdge('phone', '360px');
+      // Last, because it widens the shared desktop frame for its own run.
+      const wide = document.getElementById('desk');
+      wide.style.width = '1440px';
+      await new Promise(res => setTimeout(res, 400));
+      await oneEdge('desk', '1440px');
+      wide.style.width = '1200px';
     } finally {
       if (origPrefs === null) deskWin.localStorage.removeItem('prefs');
       else deskWin.localStorage.setItem('prefs', origPrefs);

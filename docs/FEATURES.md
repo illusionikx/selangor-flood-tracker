@@ -21710,3 +21710,22 @@ the feed names. So does the camera wall.
 **What it does not do.** It takes the feeds' own spelling. On 2026-11-30, 55 places took their title
 from a siren or a camera. `docs/VERIFY.md` holds the sweep that lists them. A payload cached before
 this change has no `siteName`, and the browser then shows the sensor name for up to 5 minutes.
+
+## One leading edge on the card, and labels on focus (2026-11-30)
+
+**A header and the list under it start on one x, 16px.** A station card showed two left edges: the
+title, place line and kind glyphs at 16px, and the section glyphs at 28px. The card body now pads
+16px. A section head keeps its 4px state layer and reaches past that edge, so the glyph itself stands
+on it. The readings and the section divider start there too. The divider is M3's inset divider.
+
+The alert pane and Settings run their lists the full width, which is M3's standard list. Each row
+states its own 16px, so the glyph stands under the title. The table and the camera wall already did.
+
+**What the collapsed bar does.** Below 600px the large title scrolls away and keeps its edge. The
+small title in the collapsed bar stands after the Back button, as M3 draws it, so it is not on the
+16px line. The button holds that line there.
+
+**A label opens on hover, and on focus only for a reader who moves it.** The "Back" label showed over
+the title as a card opened. The app focuses the Back button there, and `:focus-visible` matched.
+`js/sparktip.js` now shows a label on focus only after Tab, an arrow key, Home or End. Opening a view
+shows none, by mouse, by touch or by the keyboard. `keys-test.html` asserts that.

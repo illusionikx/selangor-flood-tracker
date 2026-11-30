@@ -1224,6 +1224,9 @@ body.railopen.kbmode #rail .railfab[data-key]::after { margin-inline-start: 12px
    takes the pointer.
    `.mseg` is deleted. Settings was its last user: the alert groups draw `.mlist` already. */
 #settingsBox .picklist { padding: 0; overflow: visible; }
+/* The lists run the dialog's whole width, so a row's own 16px puts its glyph on the title's edge.
+   Settings holds headings and lists alone, so nothing else needs the body's padding. */
+#settingsBox .docbody { padding-inline: 0; }
 #settingsBox .mlist > li {
   display: flex; align-items: center; gap: 16px; padding: 8px 16px; min-height: 56px;
   border-radius: 0; cursor: default;
@@ -3275,9 +3278,16 @@ body.side #side { display: flex; }
 /* M3's side sheet body: `flex: 1; overflow-y: auto; padding: 12px 24px`. The 24px is the
    reference's own and replaces this app's 16, because the header above it now carries M3's
    padding too and two different insets in one sheet is the thing this pass exists to remove. */
+/* **One leading edge, and it is the app bar's 16px.** The title, the place line, the kind glyphs and
+   the glyph of each row under them stand on it. The body padded 24px against a title at 16px, so a
+   card had two left edges (2026-11-30). */
 #sideBody {
-  flex: 1; overflow: auto; overscroll-behavior: contain; padding: 12px 24px;
+  flex: 1; overflow: auto; overscroll-behavior: contain; padding: 12px 16px;
 }
+/* The alert pane is a list that runs the pane's whole width. Its tabs, dividers and hover layers
+   reach both edges, and each row states the 16px itself. What is not a row takes it as a margin. */
+#sideBody:has(> .apane) { padding-inline: 0; }
+#sideBody .apane > :not(details, .nlist, .slist), #sideBody .alert > p { margin-inline: 16px; }
 /* **Below 600px a station card's app bar is M3's medium FLEXIBLE one, since M-R2.** The large
    headline scrolls away with the card, and a one-line small bar stays: back, the name, the actions.
    The headline returns at the top.

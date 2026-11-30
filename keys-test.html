@@ -205,8 +205,18 @@ const WANT = { '/': 'railFind', a: 'railAlerts', t: 'railTable', c: 'railCams', 
   d.body.dispatchEvent(new f.contentWindow.PointerEvent('pointerdown', { bubbles: true }));
   ok(!d.body.classList.contains('kbmode'), 'hint: a pointer press turns keyboard mode off');
   ok(cs(id('railAlerts'), '::after').content === 'none', 'hint: and the caps go with it');
-  const hov = tipOf(id('railTable'));
-  if (hov !== null) ok(hov === 'Table (t)', `hint: outside keyboard mode the open rail row keeps its label (${JSON.stringify(hov)})`);
+  const over = el => el.dispatchEvent(new f.contentWindow.PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
+  const label = () => (d.querySelector('.sparktip:popover-open')?.textContent || '');
+  over(id('railTable'));
+  ok(label() === 'Table (t)', `hint: outside keyboard mode the open rail row keeps its label (${JSON.stringify(label())})`);
+  /* A view that opens focuses its own button. That is no reader walking the controls, so no label. */
+  over(d.body);
+  press(f, d.body, 'Enter');
+  d.activeElement?.blur();
+  id('railTable').focus();
+  ok(label() === '', `hint: focus after a key that moves nothing shows no label (${JSON.stringify(label())})`);
+  // That Enter turned keyboard mode on again. Turn it off for the check below.
+  d.body.dispatchEvent(new f.contentWindow.PointerEvent('pointerdown', { bubbles: true }));
   id('goto').focus();
   press(f, id('goto'), 'x');
   ok(!d.body.classList.contains('kbmode'), 'hint: a key typed in a field leaves keyboard mode off');
