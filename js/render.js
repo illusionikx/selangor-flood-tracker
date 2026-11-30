@@ -2,7 +2,7 @@
 
 import { KINDS, MAST, RAIN_STOPS, DARK_INK_FILL } from './config.js';
 import { state, PREFS, save } from './state.js';
-import { el, color, atDanger, statusColor, leads, hasInfo, isIgnored, ignoredIds,
+import { siteName, el, color, atDanger, statusColor, leads, hasInfo, isIgnored, ignoredIds,
          favIds, isFav, scalePos, setBox, isHot, tier, doubted, faultWhy,
          heatOk, waterValue } from './util.js';
 import { marks, siteMark, shown, syncCluster, focusOn, STATION_ZOOM, side, openSide,
@@ -183,7 +183,7 @@ export function render() {
          speaks this line through a live region. The words follow the alert list: name, then what
          the place is, then whether it is on alert. */
       site: key,
-      say: `${lead.name}, ${multi ? `${members.length} sensors` : KINDS[lead.kind].label}${
+      say: `${siteName(members)}, ${multi ? `${members.length} sensors` : KINDS[lead.kind].label}${
         members.some(isHot) ? '. On alert' : ''}`,
       zIndexOffset: critical ? 1000 : rising ? 500 : 0,   // keep the urgent pins on top
       /* **`pin` is what the canvas draws from, and the `icon` below it is what the DOM draws from.**

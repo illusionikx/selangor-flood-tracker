@@ -7,7 +7,7 @@
 
 import { KINDS, KIND_RANK, NO_INFO, camSrc } from './config.js';
 import { state } from './state.js';
-import { el, dkey, distKm, hasInfo, color, statusColor, scalePos, levelStops, leads, gaugeTone,
+import { siteName, el, dkey, distKm, hasInfo, color, statusColor, scalePos, levelStops, leads, gaugeTone,
          gaugeColor, titleCase } from './util.js';
 import { nearestOf, nearestCam } from './stations.js';
 import { trendBlock, gaugeState } from './popup.js';
@@ -117,13 +117,13 @@ const sortKey = m => !m || !hasInfo(m) ? null : ({
 }[m.kind] ?? null);
 
 const byCol = (a, b) => {
-  if (sortCol === 'nm') return sortDir * a.lead.name.localeCompare(b.lead.name);
+  if (sortCol === 'nm') return sortDir * a.title.localeCompare(b.title);
   const ka = sortKey(merge(a.members.filter(m => m.kind === sortCol)));
   const kb = sortKey(merge(b.members.filter(m => m.kind === sortCol)));
-  if (!ka) return kb ? 1 : a.lead.name.localeCompare(b.lead.name);   // missing sinks either way
+  if (!ka) return kb ? 1 : a.title.localeCompare(b.title);   // missing sinks either way
   if (!kb) return -1;
   const d = (ka[0] - kb[0]) || (ka[1] - kb[1]);
-  return d ? sortDir * d : a.lead.name.localeCompare(b.lead.name);
+  return d ? sortDir * d : a.title.localeCompare(b.title);
 };
 
 /* Widening a site to 200 m means it can now hold two of the same kind — two rainfall gauges either
@@ -191,7 +191,8 @@ export function dataTable() {
     const { key, members } = site;
     members.sort((a, b) => leads(a, b) || rank(a) - rank(b));
     const lead = site.lead = members[0];
-    const hay = `${members.map(m => m.name).join(' ')} ${lead.district} ${lead.state} ${
+    const title = siteName(members);
+    const hay = `${title} ${members.map(m => m.name).join(' ')} ${lead.district} ${lead.state} ${
       lead.basin || ''}`.toLowerCase();
     if (q && !hay.includes(q)) continue;
 
@@ -200,7 +201,7 @@ export function dataTable() {
     const dk = dkey(lead);
     const row = districts.get(dk)
       || { state: lead.state || '—', district: lead.district || 'Unknown', masts: [] };
-    row.masts.push({ key, members, lead });
+    row.masts.push({ key, members, lead, title });
     districts.set(dk, row);
   }
 
@@ -217,10 +218,10 @@ export function dataTable() {
      remove its row and cell structure, and a screen reader reads this as a table with seven
      columns. `js/keys.js` presses the row on Enter and Space. A row with no coordinate opens
      nothing, so it takes neither. */
-  const row = ({ key, members, lead }) => `<tr${lead.lat && lead.lng
+  const row = ({ key, members, lead, title }) => `<tr${lead.lat && lead.lng
     ? ` data-mast="${key}" tabindex="0"` : ''}>
     <td class="nm">
-      <div class="popname">${titleCase(lead.name)}</div>
+      <div class="popname">${titleCase(title)}</div>
       <div class="muted">${flat ? `${lead.district}, ${lead.state} · ` : ''}${
         lead.basin || 'basin n/a'}</div>
       ${lead.lat && lead.lng ? '' : '<div class="muted nomap">not on the map · no coordinates</div>'}
@@ -249,7 +250,7 @@ export function dataTable() {
           if (!s) return '<td class="k"><span class="dash">—</span></td>';
           // Cloned with the distance in the name, so the panel that opens on the badge says which
           // station this is and how far — the one thing this row must not leave implicit.
-          return `<td class="k">${cell([{ ...s, name: `${s.name} · ${distKm(here, s).toFixed(1)} km` }],
+          return `<td class="k">${cell([{ ...s, name: `${siteName([s])} · ${distKm(here, s).toFixed(1)} km` }],
             { name: 'My location' }, 'here-')}</td>`;
         }).join('')}
       </tr>`
@@ -290,7 +291,7 @@ const reading = m =>
   : m.depth > 0 ? `${m.depth} m deep` : 'Dry';
 const kindName = k => KINDS[k].one || KINDS[k].label;
 
-function listRow({ key, members, lead }, flat) {
+function listRow({ key, members, lead, title }, flat) {
   const ranked = [...members].sort(worstFirst);
   // Sorted by a kind, the row shows that kind, or the order on screen would have no visible reason.
   const shown = (flat && ranked.find(m => m.kind === sortCol)) || ranked[0];
@@ -303,7 +304,7 @@ function listRow({ key, members, lead }, flat) {
   const tag = placed ? 'button' : 'div';
   return `<li><${tag} class="drow"${placed ? ` type="button" data-mast="${key}"` : ''}>
     <span class="dmain">
-      <span class="dnm">${titleCase(lead.name)}</span>
+      <span class="dnm">${titleCase(title)}</span>
       ${line ? `<span class="subtitle">${line}</span>` : ''}
       ${placed ? '' : '<span class="muted nomap">Not on the map · no coordinates</span>'}
       ${others.size ? `<span class="dkinds" role="img" aria-label="Also: ${

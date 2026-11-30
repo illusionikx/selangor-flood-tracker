@@ -3,7 +3,7 @@
 
 import { KINDS, TILES, CARTO_KEY, CARTO_STYLE, FLASH_MS } from './config.js';
 import { state, PREFS, save } from './state.js';
-import { el, distKm } from './util.js';
+import { siteName, el, distKm } from './util.js';
 import { byId } from './stations.js';
 import { PinLayer, resetSprites } from './pins.js';
 import { sync } from './route.js';
@@ -950,7 +950,7 @@ export function flashTo(t) {
   const marker = siteMark.get(t.site || t.id);
   marker ? marker.fire('click') : focusOn([t.lat, t.lng], STATION_ZOOM);
 
-  ping([t.lat, t.lng], '', t.name);
+  ping([t.lat, t.lng], '', siteName([t]));
   // Only arm this after the flash: the flight and zoomToShowLayer above move the map themselves.
   setTimeout(() => map.once('dragstart zoomstart', unpin), FLASH_MS);
 }

@@ -246,7 +246,7 @@ function pushBody(array $ids, array $matched, array $stations): array {
     $worstId = $ids[0];
     foreach ($ids as $id) if (($matched[$id] ?? '') === 'danger') { $worstId = $id; break; }
     $worst = $by[$worstId] ?? ['id' => $worstId];
-    $name  = trim((string)($worst['name'] ?? $worstId));
+    $name  = trim((string)($worst['siteName'] ?? $worst['name'] ?? $worstId));   // the place's title
     $line  = pushLine($worst);
     $cam   = pushCam($worst, $stations);
 

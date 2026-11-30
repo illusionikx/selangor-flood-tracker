@@ -419,6 +419,18 @@ export const TIER_RANK = { now: 0, heavy: 1, soon: 2, stale: 3 };
 /* Which sensor speaks for a mast when several share one — trouble first, then the standing rank in
    config.js. Lives here rather than in render.js because the table needs the same order and a view
    importing another view would put a cycle in the graph. */
+/* **The title of one place.** api.php computes `siteName` for every station, and its comment holds
+   the rule. So a title does not change when another sensor goes on alert, or when a filter hides one.
+   The table groups stations over a wider area than api.php does. So where the members come from more
+   than one site, the member whose kind best names a place speaks, and the id breaks a tie.
+   `name` stands in for a payload cached before the field. */
+const NAMES_PLACE = ['river', 'rainfall', 'gauge', 'siren', 'camera'];
+export function siteName(members) {
+  const [m] = [...members].sort((a, b) => NAMES_PLACE.indexOf(a.kind) - NAMES_PLACE.indexOf(b.kind)
+    || String(a.id).localeCompare(String(b.id)));
+  return m.siteName || m.name;
+}
+
 export const leads = (a, b) =>
   atDanger(b) - atDanger(a) || !!b.rising - !!a.rising ||
   KIND_RANK.indexOf(a.kind) - KIND_RANK.indexOf(b.kind);

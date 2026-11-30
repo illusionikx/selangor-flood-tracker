@@ -14,7 +14,7 @@
 
 import { KINDS, HOTLINES, NOTICE, NOTICE_KIND } from './config.js';
 import { state } from './state.js';
-import { el, isHot, dkey, tier, isIgnored, esc } from './util.js';
+import { siteName, el, isHot, dkey, tier, isIgnored, esc } from './util.js';
 import { flashTo } from './map.js';
 import { byId } from './stations.js';
 import { openAlerts } from './alerts.js';
@@ -171,7 +171,7 @@ export function ticker() {
       : `reaches danger ${s.eta != null && s.eta < 1 ? 'within the hour' : `in ~${s.eta} h`}`;
     return `<button class="tk-i" data-go="${s.id}" tabindex="-1">
       <i class="i i-${KINDS[s.kind].icon}" style="--c:${KINDS[s.kind].color}"></i>
-      <b>${s.name}</b><span class="tk-why t-${t}">${s.district ? `${s.district} · ` : ''}${why}</span>
+      <b>${siteName([s])}</b><span class="tk-why t-${t}">${s.district ? `${s.district} · ` : ''}${why}</span>
       <span class="tk-dot">•</span>
     </button>`;
   }));

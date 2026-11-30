@@ -3,7 +3,7 @@
 import { KINDS, MAST, camSrc, FEED, FEED_WX, STATIC, NEAR_MAX_KM, NOTICE, NOTICE_KIND, NARROW_PX
        } from './config.js';
 import { state, PREFS, PREFS_KEY, save, visitLayer } from './state.js';
-import { el, distKm, ignoredIds, leads, favIds, isFav, squash, termsOf, matches, esc,
+import { siteName, el, distKm, ignoredIds, leads, favIds, isFav, squash, termsOf, matches, esc,
          warnWhen, snack, pushState } from './util.js';
 import { setTheme, applyTheme, flashTo, fitMarks, closeSide, showPlace, side, railSync } from './map.js';
 import { showHere, findMe } from './locate.js';
@@ -1391,12 +1391,12 @@ const nearest = () => state.hereAt && state.data.reduce((best, s) =>
    this map those are different places — and it doesn't, since squashing removes spaces but never
    letters. No scoring either; the list is grouped under district headings, and a relevance order
    would fight the grouping rather than help it. */
-const hay = s => squash(`${s.name} ${s.district || ''} ${s.state || ''} ${KINDS[s.kind].label}`);
+const hay = s => squash(`${s.name} ${s.siteName || ''} ${s.district || ''} ${s.state || ''} ${KINDS[s.kind].label}`);
 
 /* One row per site, the same grouping `render()` draws pins from. The list used to show one row per
    sensor, so a six-sensor mast filled six rows and one pin, and a reader comparing the two had no
-   way to tell that was one place. `leads()` names the row, and `render()` names the pin with the
-   same call, so the two surfaces cannot print two names for one place. */
+   way to tell that was one place. `leads()` picks the sensor that stands for the row, and
+   `siteName()` in util.js gives the row its title, the same one the card and the pin use. */
 const sitesOf = list => {
   const m = new Map();
   for (const s of list) {
@@ -1512,7 +1512,7 @@ function rowsFor(key, ms, g, sub) {
   const xkey = `${g}|${key}`;
   const out = [{ t: 'site', key, xkey, ms, g, sub }];
   if (ms.length > 1 && expanded.has(xkey))
-    for (const s of ms) out.push({ t: 'sensor', s, key, g, lead: ms[0].name });
+    for (const s of ms) out.push({ t: 'sensor', s, key, g, lead: siteName(ms) });
   return out;
 }
 
@@ -1585,7 +1585,7 @@ function search() {
     .filter(([, ms]) => matches(siteHay(ms), terms))
     // Heading first: a group is only a group if its rows are adjacent.
     .sort(([, a], [, b]) =>
-      group(a[0]).localeCompare(group(b[0])) || a[0].name.localeCompare(b[0].name))
+      group(a[0]).localeCompare(group(b[0])) || siteName(a).localeCompare(siteName(b)))
     .flatMap(([key, ms]) => rowsFor(key, ms, group(ms[0]), ''));
 
   if (state.hereAt && matches(squash(NEAREST), terms))
@@ -1671,14 +1671,14 @@ function rowHtml(r, i) {
   const open = expanded.has(r.xkey);
   return `<li role="option" data-i="${i}"${cls}
       ><i class="glyph i i-${icon}" style="color:${tint}"></i
-      ><span class="nm">${lead.name}${
+      ><span class="nm">${siteName(r.ms)}${
         r.sub ? `<small class="subtitle">${r.sub}</small>` : ''}</span>${
       r.ms.some(isFav) ? '<i class="i i-favorite fvm" role="img" aria-label="Favorite"></i>' : ''}${
       /* No sensor count on the row. The mast glyph on the left already says this is a stack, the
          chevron on the right says it opens, and opening it lists the sensors themselves — which is
          the number, named. The station card dropped its own count for the same reason. */
       n > 1 ? `<button class="xp${open ? ' on' : ''}" data-x="${r.xkey}" tabindex="-1"
-                aria-label="${open ? 'Hide' : 'Show'} the sensors at ${lead.name}"
+                aria-label="${open ? 'Hide' : 'Show'} the sensors at ${siteName(r.ms)}"
           ><i class="i i-expand_more"></i></button>` : ''}</li>`;
 }
 
