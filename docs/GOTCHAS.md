@@ -4144,3 +4144,7 @@ and `--muted` flip with the theme while the picture behind them does not. White 
   `#pane`, and `syncPane()` opens that dialog from a `MutationObserver`. So `gotoIn.focus()` in
   `setFind()` runs while the field is not on screen, and it does nothing. `onfocus` then never fires.
   `setFind()` calls `search()` itself.
+
+- **A `<style>` inside inline SVG styles the whole page.** Its `text {}` rule reaches every graph
+  and mark that holds SVG text. Remove the block when you inline a drawing, and scope the rule in a
+  stylesheet. The legend diagrams hold their rule in `css/chrome.css`.
