@@ -141,9 +141,7 @@ header {
     position: absolute; right: 4px; display: flex; align-items: center;
   }
   header .hactions .icon { width: 48px; height: 48px; }
-  /* The mark is part of the link to the map. Its box stays 24px, so the lockup does not move, and its
-     tap area is 48px. */
-  header #brand .mark::after { content: ''; position: absolute; inset: -12px; }
+  /* The mark's 48px tap area is `#brand .mark::after`, at every width. */
 }
 /* The bar is a title, a strip and a cluster of controls, and the strip takes what the other two
    leave. It used to take a share of the viewport instead, first `min(58vw, 656px)` and then a flat
@@ -182,22 +180,21 @@ header {
   font-family: var(--font-display); font-stretch: 125%; font-weight: 900;
   letter-spacing: -0.02em; text-transform: uppercase; color: var(--on-surface);
 }
-#brand .brand { font-size: 24px; color: var(--accent); flex: none; }
-/* **On the dark theme the mark is the TILE, since 2026-11-25 (MIGRATION.md Phase 1c).** A pale ink
-   glyph on a dark surface lost the brand. So the mark draws as the app icon does: an `--accent-fill`
-   rounded square with the white glyph. The tile keeps the 24px box the glyph had, so the rail column
-   and `title-test.html`'s arithmetic do not move. The glyph takes 0.8 of the tile and the corner is
-   22.37%, the same two numbers as `icon-build.php`. The light theme keeps the volt glyph, which is
-   already bold on white.
-   **`:is(#rail, header)` is specificity, not tidiness.** `#rail #brand .brand` states 24px with two
-   ids, and a one-id rule loses to it. */
-:root[data-theme="dark"] :is(#rail, header) #brand .mark {
-  width: 24px; height: 24px; align-items: center; justify-content: center;
-  border-radius: 22.37%; background: var(--accent-fill);
-}
-:root[data-theme="dark"] :is(#rail, header) #brand .brand {
-  font-size: 19.2px; color: var(--on-accent-fill);
-}
+/* **The in-app mark is the bare glyph with no tile, in `--accent-fill`, on both themes, since
+   2026-12-01.** Yati decided this. The tile belongs to the app icons alone: the home screen, the
+   favicon and the store. The dark theme drew a tile here from 2026-11-25 (MIGRATION.md Phase 1c), and
+   that rule is gone.
+   **`--accent-fill`, never `--accent`.** On the dark theme `--accent` is the pale ink `#8AA4FF`, and
+   the owner wants the mark to stay volt. `--accent-fill` is volt `#0038FF` on light and bright volt
+   `#2F5BFF` on dark. Bright volt is 3.11:1 on `#202124`, and plain volt is 2.31:1. WCAG 1.4.11 asks
+   3:1 for a control, and this mark is a link.
+   **32px, so the glyph draws 28.8px wide and 22.4px tall.** The drawing fills 90% of its box across
+   and 70% down. At 24px it read light beside the 900 weight of the word.
+   **The glyph centres on the CAPITALS of the word.** Archivo puts its cap centre 0.01em above the
+   line-box centre (ascent 0.878, descent 0.210, cap height 0.6875). So the row's own
+   `align-items: center` lands the glyph on the capitals, 0.13px off at 13px. The drawing is
+   centred in its own box. `title-test.html` reads that back from the font's own metrics. */
+#brand .brand { font-size: 32px; color: var(--accent-fill); flex: none; }
 /* **The lockup is one link to the map, since 2026-12-01.** The link carries the row that `#brand`
    states, so the mark and the word keep their places. `#brand` stays the size container, and the
    query that draws the word still reads its box. */
@@ -206,6 +203,21 @@ header {
   color: inherit; text-decoration: none; border-radius: 4px;
 }
 #brand .mark { position: relative; display: flex; flex: none; }
+/* **The mark takes a 48px target, a hover state layer and the focus ring, at every width.** The box
+   stays 32px, so the lockup does not move. The `::after` grows 8px past it on each side, and it is
+   the hit area, the state layer and the ring in one circle. The link's own outline goes, because the
+   ring belongs on the glyph. The word is still part of the link and still takes a press. */
+#brand .mark::after {
+  content: ''; position: absolute; inset: -8px; border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  transition: background-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+}
+/* A tint and not `opacity`, because `opacity` on this box would hide the focus ring with it. */
+#brand .home:hover .mark::after {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
+}
+#brand .home:focus-visible { outline: none; }
+#brand .home:focus-visible .mark::after { outline: var(--focus-ring); outline-offset: var(--focus-off); }
 
 /* --- navigation rail ---------------------------------------------------------------------------
    M3's collapsed rail: 80px wide, on the surface tone. It runs the full
@@ -289,24 +301,25 @@ body:not(.ready) #rail { transition: none; }
 }
 #rail .railfab:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-off); }
 /* **The brand is 13px in the rail.** `FLOOD WATCH` in Archivo Expanded is wide. At 15px the lockup
-   needs about 176px against a 164px box. At 13px the lockup needs 153px, so it fits. The owner chose 13px over a wider box on 2026-11-25.
+   needs about 176px against a 164px box. At 13px the lockup needs 161px with the 32px mark, so it fits a 168px box. The owner chose 13px over a wider box on 2026-11-25.
    **A definite `width`, never `flex: none`.** `container-type: inline-size` puts inline-size
    containment on this box, and a contained box cannot take its width from its own content. So
    `flex: none` measured 0 and the whole lockup vanished. It reads as a missing element and not as a
    sizing rule. 56px is the width every indicator pill in this rail takes, so the mark stands in the
    same column as the glyphs under it. */
 #rail #brand { flex: none; width: 56px; max-width: none; font-size: 13px; }
-/* **164, not 180.** `.railbrand` leads with 16px of padding, to put the mark on the item glyph
-   column, and the 220px rail has 20px of inline padding on each side. */
-body.railopen #rail #brand { width: 164px; }
-/* **24px, the same as every other glyph in this column.** A lockup that pairs internally and
-   disagrees with its neighbors is the fault a reader sees. */
-#rail #brand .brand { font-size: 24px; }
+/* **168, not 180.** `.railbrand` leads with 12px of padding, and the 220px rail has 20px of inline
+   padding on each side. */
+body.railopen #rail #brand { width: 168px; }
+/* **The mark is 32px and the item glyphs are 24px, so the mark centres on their column.** It was
+   24px and stood on their leading edge, with a 16px lead. The bare glyph took 32px on 2026-12-01, so
+   the lead is 16 less half of the 8px it grew by. Glyph centre and item glyph centre stay one line.
+   `m3-check.html` asserts the centre. */
 /* **The word draws when its box holds it.** The threshold is the measured width of the mark, the
-   gap and the word, plus about 2px of slack. It measured 153px on 2026-11-25. Measure it again if
-   the face, the size or the words change. `title-test.html` reads it back in rendered pixels. The
-   query runs on the heading's own box, so a shut rail never draws the word. */
-@container (min-width: 155px) {
+   gap and the word, plus about 2px of slack. It measured 161px on 2026-12-01, with the 32px mark.
+   Measure it again if the face, the size or the words change. `title-test.html` reads it back in
+   rendered pixels. The query runs on the heading's own box, so a shut rail never draws the word. */
+@container (min-width: 163px) {
   #rail #brand .word { display: inline; }
 }
 
@@ -329,7 +342,7 @@ body.railopen #rail #brand { width: 164px; }
    to the button rather than to either home. Stated twice, the two drift the day one moves. */
 #railApps .i { font-size: 24px; }
 body.railopen #rail .railmenu { margin-inline-start: calc(16px - (40px - 24px) / 2); }
-body.railopen #rail .railbrand { padding-inline-start: 16px; }
+body.railopen #rail .railbrand { padding-inline-start: calc(16px - (32px - 24px) / 2); }
 /* **The glyph swaps, it does not turn.** M3 draws `menu` on a collapsed rail and `menu_open` on an
    expanded one, so the mark names the rail's own state. It was one `menu_open` turned 180 degrees,
    which names the direction of the next press instead. The repository owner asked for M3's pair on
@@ -784,7 +797,7 @@ body.railopen #rail .railbadge { top: -6px; right: -6px; }
    It is still not a target. `.tk-i:hover b` would tint and underline a tile you can go to. The
    word is not a `<b>` any more, so the rule below states only what the hover must not do. */
 #ticker .tk-brand { cursor: default; }
-#ticker .tk-brand .i { color: var(--accent); }
+#ticker .tk-brand .i { color: var(--accent-fill); }
 #ticker .tk-brand .lk-word { font-size: 13px; }
 #ticker .tk-brand:hover .lk-word { text-decoration: none; }
 /* A district tile, drawn above BY_DISTRICT alerts. The glyph is neutral ink, never a kind colour:
@@ -899,7 +912,8 @@ body.railopen #rail .railbadge { top: -6px; right: -6px; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   text-align: center; margin: 2px 0 20px; padding: 22px 0 14px;
 }
-.logo .i { font-size: 56px; color: var(--accent); flex: none; }
+/* The bare glyph in `--accent-fill`, the same as the rail and the app bar. See `#brand .brand`. */
+.logo .i { font-size: 56px; color: var(--accent-fill); flex: none; }
 .lk-word {
   font-family: var(--font-display); font-stretch: 125%; font-weight: 900; line-height: 1;
   letter-spacing: -0.02em; text-transform: uppercase; color: var(--on-surface);
@@ -4382,20 +4396,20 @@ body.side #side { display: flex; }
      there. The word stays in the page, clipped to one pixel, so a screen reader still reads the
      heading `Flood Watch`. `display: none` would remove it from the accessibility tree.
      `container-type: inline-size` contains this box, so the width is stated and never taken from the
-     content. 24px is the mark. The bar centres the brand on the WINDOW. */
-  #brand { flex: none; width: 24px; max-width: none; }
+     content. 32px is the mark. The bar centres the brand on the WINDOW. */
+  #brand { flex: none; width: 32px; max-width: none; }
   #brand .word {
     display: block; position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     clip-path: inset(50%);
   }
 }
 /* **From 360px the phone bar draws the rail's own lockup**, on the repository owner's instruction of
-   2026-11-27 (MIGRATION.md Phase 1.2). It was the mark alone. The numbers are the open rail's: a
-   164px box, 13px type and a 24px mark. The lockup needs 153px. At 360px the box spans 98 to 262,
+   2026-11-27 (MIGRATION.md Phase 1.2). It was the mark alone. The numbers are the open rail's: 13px
+   type and a 32px mark. The lockup needs 161px. At 360px the box spans 98 to 262,
    and the two 40px buttons end at 48 and start at 312. `title-test.html` reads that back.
    `header #brand` is one element more specific than the clip rule above, so it wins at any order. */
 @media (min-width: 360px) and (max-width: 600px) {
-  /* 200px, against a lockup of 153px. WebKit draws this face wider, and the word clips rather than
+  /* 200px, against a lockup of 161px. WebKit draws this face wider, and the word clips rather than
      shrinks, so the box keeps room to spare now that it leads the bar. */
   header #brand { width: 200px; font-size: 13px; }
   header #brand .word {

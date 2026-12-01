@@ -511,7 +511,8 @@ async function phone() {
     is([Math.round(b.width), Math.round(b.height)].join(','), '48,48', 'phone: ' + id + ' is a 48px target');
   }
   const markHit = getComputedStyle(d.querySelector('header #brand .mark'), '::after');
-  is(markHit.top, '-12px', 'phone: the brand mark takes a 48px tap area past its 24px box');
+  is(markHit.top, '-8px', 'phone: the brand mark takes a 48px tap area past its 32px box');
+  is(Math.round(r(d.querySelector('header #brand .mark')).width), 32, 'phone: and the box is 32px');
   is([Math.round(r(phoneBar).top), Math.round(r(phoneBar).left),
       Math.round(VW - r(phoneBar).right)].join(','), '0,0,0',
      'phone: spanning the window from its very top');
@@ -1249,23 +1250,23 @@ async function desktop() {
        **Assert the property, never the 36 and the 24.** A rail at another padding, or an icon at
        another size, still has to draw one column. A pair of literals here passes a rail that moved
        every glyph together and fails one that moved none. */
-    /* **A glyph on a tile is measured by its tile.** On the dark theme the brand mark draws as the
-       app icon does: a 24px `--accent-fill` square with the glyph at 0.8 inside it (MIGRATION.md
-       Phase 1c). The tile is what stands on the column, so its box replaces the glyph's. A tile is a
-       parent `.mark` with a painted background. On the light theme the background is transparent and
-       the glyph is measured as before. */
-    const tileOf = i => {
-      const m = i.closest('#brand .mark');
-      return m && cs(m).backgroundColor !== 'rgba(0, 0, 0, 0)' ? m : i;
-    };
+    /* **The brand mark is the one glyph that is larger, and it stands on the column's CENTRE.** It
+       is the bare glyph at 32px against the items' 24px, since 2026-12-01. So it leaves the edge and
+       size sets and is held to the centre of the others. The dark-theme tile it replaced is gone. */
     const oneColumn = label => {
-      const g = [...railEl.querySelectorAll('.i')]
-        .filter(i => i.getClientRects().length).map(i => tileOf(i).getBoundingClientRect());
+      const all = [...railEl.querySelectorAll('.i')].filter(i => i.getClientRects().length);
+      const g = all.filter(i => !i.closest('#brand')).map(i => i.getBoundingClientRect());
       is(g.length >= 5, true, label + ': there are glyphs to measure, or the two below prove nothing');
       is(new Set(g.map(b => Math.round(b.left))).size, 1,
          label + ': every glyph stands on one leading edge');
       is(new Set(g.map(b => Math.round(b.width) + 'x' + Math.round(b.height))).size, 1,
          label + ': and every one of them draws at one size');
+      const mark = all.find(i => i.closest('#brand'));
+      if (mark) {
+        const m = mark.getBoundingClientRect(), c = g[0].left + g[0].width / 2;
+        is(Math.abs(m.left + m.width / 2 - c) <= 0.5, true,
+           label + ': the brand mark centres on the same column');
+      }
     };
     oneColumn('shut rail');
 
@@ -1403,17 +1404,19 @@ async function desktop() {
       const fab = d.getElementById('railFind');
       is(cs(fab).backgroundColor, tok('--accent-fill'), `${now}: the search FAB fills with --accent-fill`);
       is(cs(fab).color, tok('--on-accent-fill'), `${now}: and its glyph takes --on-accent-fill`);
+      /* **The in-app mark is the bare glyph in `--accent-fill` on both themes, since 2026-12-01.**
+         The dark-theme tile is gone, and the tile is the app icon's alone. */
       const brandMark = d.querySelector('#brand .mark');
+      is(cs(brandMark).backgroundColor, 'rgba(0, 0, 0, 0)', `${now}: the brand mark is the bare glyph, with no tile`);
+      is(cs(d.querySelector('#brand .brand')).color, tok('--accent-fill'),
+         `${now}: and the glyph is --accent-fill`);
+      is(cs(d.querySelector('#aboutBox .logo .i')).color, tok('--accent-fill'),
+         `${now}: the About lockup draws the same mark`);
       if (now === 'dark') {
         is(tok('--accent-fill') !== tok('--accent'), true,
-           'dark: the fill is not the pale ink, so a filled control keeps the brand');
-        is(cs(brandMark).backgroundColor, tok('--accent-fill'),
-           'dark: the brand mark draws as the tile, an --accent-fill square');
-        is(cs(d.querySelector('#brand .brand')).color, tok('--on-accent-fill'),
-           'dark: with the white glyph on it');
+           'dark: the fill is not the pale ink, so the mark and a filled control keep the brand');
       } else {
         is(tok('--accent-fill'), tok('--accent'), 'light: the fill and the ink are both volt');
-        is(cs(brandMark).backgroundColor, 'rgba(0, 0, 0, 0)', 'light: the brand mark is the bare glyph');
       }
       themeBtn.click();
       await settled();

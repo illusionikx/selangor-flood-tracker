@@ -430,6 +430,8 @@ coordinate. See "KL cameras" in `docs/FEATURES.md`.
   `--on-accent-fill`. Both are volt (`#0038FF`) on the light theme. On the dark theme the ink is
   `#8AA4FF`, because volt text on the dark surface is about 2.3:1. The fill is `#2F5BFF` with a
   white label, so a filled control keeps the brand's weight. A tint of the accent stays on the ink.
+  The brand mark next to the wordmark is the one glyph that takes the fill, since 2026-12-01. It is
+  the bare glyph with no tile. The tile belongs to the app icons alone.
   Neither token is a status hue, and neither paints a station kind. The selected navigation item is
   the inverse surface (ink), not the accent. See MIGRATION.md Phase 1c and the fill gotcha.
 - **The values live in `css/base.css` and nowhere else**, two sets, one per theme — except on a map

@@ -16,6 +16,7 @@ blue replaces the old accent and owns the brand moments (mark, wordmark, splash,
 | Installed Android app launch screen | **Volt blue.** `manifest.json` `background_color: #0038FF`. |
 | Buttons | **Bold.** Filled volt primary, filled ink secondary, underlined text button; Archivo Expanded capitals; 12px corners; 48px tall. Phase 5b. |
 | Dark-theme boldness | **Split fill from ink.** Filled controls use volt bright `#2F5BFF` with white labels on dark; text, glyphs and focus ring stay `#8AA4FF`. Phase 1c, part of R1. |
+| In-app mark | **Bare glyph, no tile, decided by Yati on 2026-12-01.** The rail, the phone app bar, About and the ticker draw the glyph in `--accent-fill`: volt `#0038FF` on light, bright volt `#2F5BFF` on dark (3.11:1 on `#202124`). Never the pale `--accent` ink. The tile stays on every app icon and the favicon. This replaces the dark-theme tile rule of Phase 1c. |
 | Sensor kind colours | **Vivid.** One chroma for all kinds, 0.119 → 0.150; hues and the three lightnesses unchanged. Phase 1b. |
 
 ---
@@ -115,8 +116,8 @@ text reads pastel, and the brand loses the boldness it has in the light theme.
 - Everything drawn as ink keeps `--accent`: links, `.i` glyphs, the focus ring, `.tbtn` / `.btn.text`.
 - `--md-sys-color-on-primary` stays `--surface` for anything still filled with `--accent`; audit each
   `background: var(--accent)` / `var(--md-sys-color-primary)` in `css/*.css` and move the fills over.
-- **The mark in the rail and app bar:** in the dark theme draw it as the tile (a `--accent-fill` rounded square
-  with the white glyph), not a pale glyph, so the brand reads the same on both themes.
+- The mark in the rail and app bar: this rule drew the mark as a tile on the dark theme. Yati replaced it on
+  2026-12-01. The in-app mark is now the bare glyph in `--accent-fill` on both themes. See the Decisions table.
 - `tokens/tokens.json` gains `accentFill` (`#0038FF` / `#2F5BFF`). `m3-check.html` reads the FAB and switch
   colours; update the expected values. Add the split to CLAUDE.md's colour language.
 

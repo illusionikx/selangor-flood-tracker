@@ -57,6 +57,21 @@ function read(d, win) {
   /* The phone bar keeps the word in the page and clips it to one pixel. So "drawn" means a box a
      reader can see, and "in the page" means `display` is not `none`. */
   const visible = shown(word) && wr.width > 2;
+  /* **The mark centres on the word's CAPITALS, not on its line box (2026-12-01).** The font's own
+     metrics place the cap centre. A canvas at 1000px reads them with no rounding. The glyph drawing
+     is centred in its own box, so the box centre is the glyph centre. */
+  let capOff = null;
+  if (visible) {
+    const ws = win.getComputedStyle(word), fs = parseFloat(ws.fontSize);
+    const c = d.createElement('canvas').getContext('2d');
+    c.font = `${ws.fontWeight} 1000px ${ws.fontFamily}`;
+    c.fontStretch = 'expanded';
+    const t = c.measureText('H'), asc = t.fontBoundingBoxAscent / 1000,
+          desc = t.fontBoundingBoxDescent / 1000, cap = t.actualBoundingBoxAscent / 1000;
+    const base = wr.top + wr.height / 2 + (asc - desc) / 2 * fs;
+    const mr = mark.getBoundingClientRect();
+    capOff = (mr.top + mr.height / 2) - (base - cap * fs / 2);
+  }
   return {
     drawn: true, home,
     box: h.clientWidth,
@@ -64,6 +79,8 @@ function read(d, win) {
     inPage: shown(word),
     txt: word.textContent,
     mark: shown(mark) && mark.getBoundingClientRect().width > 0,
+    tile: win.getComputedStyle(mark).backgroundColor !== 'rgba(0, 0, 0, 0)',
+    capOff,
     need: visible ? wr.width + mark.getBoundingClientRect().width + gap : 0,
     clipped: visible && word.scrollWidth > word.clientWidth + 1,
     font: visible ? win.getComputedStyle(word).fontFamily : '',
@@ -80,6 +97,10 @@ const check = (label, r) => {
   if (r.clipped) fail.push(`${label}: the word clips inside its own box`);
   if (r.word && !/^"?Archivo/.test(r.font)) fail.push(`${label}: the word draws in ${r.font}, not Archivo`);
   if (r.word && !r.loaded) fail.push(`${label}: Archivo is declared and has not loaded`);
+  /* The in-app mark is the bare glyph since 2026-12-01. The tile is the app icon's alone. */
+  if (r.drawn && r.tile) fail.push(`${label}: the mark draws on a tile`);
+  if (r.capOff !== null && Math.abs(r.capOff) > 1)
+    fail.push(`${label}: the mark sits ${r.capOff.toFixed(1)}px off the centre of the capitals`);
   return r;
 };
 

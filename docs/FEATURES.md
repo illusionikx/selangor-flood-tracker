@@ -21856,3 +21856,52 @@ at 60, 120 and 180 pixels, on a light and a dark wallpaper, with the iOS corner 
 
 iOS caches a home-screen icon. A phone keeps the old icon until you delete the app from the home
 screen and add it again.
+
+## The in-app mark is the bare glyph, with no tile (2026-12-01)
+
+Yati decided that the app draws the mark as the bare glyph wherever it stands next to the
+`FLOOD WATCH` wordmark. The tile belongs to the app icons alone: the home screen, the favicon and the
+store. Three places changed:
+
+- The navigation rail and the phone app bar, `#brand .brand` in `css/chrome.css`.
+- The About lockup, `.logo .i`.
+- The brand tile at the end of each ticker set, `#ticker .tk-brand .i`.
+
+The splash did not change. It draws a white mark on a volt field, and that is not a tile on another
+background. The narrow-window block did not change, because it has no wordmark.
+
+The colour is `--accent-fill` on both themes. That is volt `#0038FF` on light and bright volt
+`#2F5BFF` on dark. Bright volt is 3.11:1 on the dark surface `#202124`. Plain volt is 2.31:1, under
+the 3:1 that WCAG 1.4.11 asks for a control. The mark is a link, so it is a control. The pale ink
+`--accent` (`#8AA4FF`) is not used, because Yati wants the mark to stay volt.
+
+The dark theme drew the mark as a tile from 2026-11-25, under MIGRATION.md Phase 1c. That rule and
+its CSS are deleted. MIGRATION.md records the change in its Decisions table.
+
+The glyph is 32px, so the drawing is 28.8px wide and 22.4px tall. The drawing fills 90% of its box
+across and 70% down. At 24px it read light next to the 900 weight of the word. The size has three
+effects:
+
+- The open rail box grew from 164px to 168px. The lockup needs 161px, and the container query that
+  draws the word moved from 155px to 163px.
+- The rail lead went from 16px to 12px. The mark is now centred on the item glyph column, and no
+  longer on its leading edge.
+- Under 360px the phone bar box is 32px wide, not 24px.
+
+The glyph centres on the capitals of the word. Archivo puts its cap centre 0.01em above the centre of
+its line box. So the row's own `align-items: center` already lands the glyph on the capitals, 0.13px
+off at 13px. No offset was needed.
+
+The mark is the link to the map. It keeps a 48px target at every width, through `#brand .mark::after`.
+The same circle carries the hover state layer, an 8% tint of `on-surface`, and the focus ring. The
+link's own outline is off, so the ring draws around the glyph and not around the whole lockup. The
+tint is a background colour and not `opacity`, because `opacity` also hides the ring.
+
+The in-app mark never had an alert state, so nothing moved there. The red favicon and every app icon
+keep their tile.
+
+`title-test.html` now asserts at every width that the mark has no tile and that its centre is within
+1px of the cap centre. It reads the cap centre from the font's own metrics. `m3-check.html` asserts
+on both themes that the mark has no tile and draws in `--accent-fill`, and that the About lockup does
+the same. Its one-column check holds the mark to the centre of the item glyph column. It no longer
+holds the mark to their size.
