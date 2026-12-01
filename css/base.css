@@ -212,7 +212,13 @@
   /* **The top safe area is inside it, since M-R1.** `viewport-fit=cover` draws the page under an
      iPhone's status bar, so the bar is 64px plus that inset and everything under it moves with it.
      `header` pads by the same inset. */
-  --hdr: calc(64px + env(safe-area-inset-top, 0px));
+  --hdr: calc(64px + env(safe-area-inset-top, 0px) + var(--ios-edge));
+  /* **The extra gap under the status bar of an installed iOS app, since 2026-12-01.** iOS 26 blurs a
+     band under the status bar, and in a Home Screen app that band reaches past the top safe area.
+     The app bar content sat inside it, and Yati saw the brand blur. The rule below sets 12px for an
+     installed app on iOS alone. Every other case keeps 0px. 12px is not measured on a device. If
+     the blur still reaches the bar, raise this number. */
+  --ios-edge: 0px;
   /* The news pill's own height. A touch screen takes 44px: the emergency link inside it needs a
      44px tap area, and the marquee window clips anything past the pill. */
   --tick-h: 40px;
@@ -1381,3 +1387,12 @@ table.data .rdg, table.data .cvs, .tipbox .tv b {
 /* A still skeleton for anyone who asked for less motion. The shimmer is decoration, and a grid of
    them animating at once is that many more reasons to honor the setting. */
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* An installed app on iOS alone. `display-mode: standalone` is the Home Screen app, and only WebKit
+   on iOS supports `-webkit-touch-callout`. An installed app on Android reads 0px of top inset, so a
+   gap there would be empty space. See `--ios-edge` above. */
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    :root { --ios-edge: 12px; }
+  }
+}

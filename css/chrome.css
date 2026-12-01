@@ -114,7 +114,7 @@ header {
   padding-left: 16px;
   /* `--hdr` holds the top safe area, so the bar's content sits under an iPhone's status bar. The two
      absolute groups take their place from the content box and follow. */
-  box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px);
+  box-sizing: border-box; padding-top: calc(env(safe-area-inset-top, 0px) + var(--ios-edge));
 }
 /* **Nothing stands above the two panes above 600px.** The rail runs the full height on the leading
    edge and the map card starts at `--gap`, so this element has nothing to be. It is not merely empty
@@ -308,13 +308,15 @@ body:not(.ready) #rail { transition: none; }
    sizing rule. 56px is the width every indicator pill in this rail takes, so the mark stands in the
    same column as the glyphs under it. */
 #rail #brand { flex: none; width: 56px; max-width: none; font-size: 13px; }
-/* **168, not 180.** `.railbrand` leads with 12px of padding, and the 220px rail has 20px of inline
-   padding on each side. */
+/* **168, not 180.** The 220px rail has 20px of inline padding on each side, and the box keeps 12px
+   of slack past the lockup. */
 body.railopen #rail #brand { width: 168px; }
-/* **The mark is 32px and the item glyphs are 24px, so the mark centres on their column.** It was
-   24px and stood on their leading edge, with a 16px lead. The bare glyph took 32px on 2026-12-01, so
-   the lead is 16 less half of the 8px it grew by. Glyph centre and item glyph centre stay one line.
-   `m3-check.html` asserts the centre. */
+/* **The mark's drawn edge stands 4px inside the Search button's leading edge.** Yati chose the
+   button's edge on 2026-12-01, over the icon column, and then asked for the mark a little to the
+   right of it. The button is a filled shape with a 16px corner, so its edge reads further in than
+   20px. The drawing starts 5% into its box, which is 1.6px at 32px, so the margin is 4px less that.
+   `m3-check.html` asserts the drawn edge against the button's. */
+#rail #brand .mark { margin-inline-start: calc(4px - 32px * 0.05); }
 /* **The word draws when its box holds it.** The threshold is the measured width of the mark, the
    gap and the word, plus about 2px of slack. It measured 161px on 2026-12-01, with the 32px mark.
    Measure it again if the face, the size or the words change. `title-test.html` reads it back in
@@ -329,7 +331,8 @@ body.railopen #rail #brand { width: 168px; }
    rail is M3's 24px. So the top and the bottom of the column read a size smaller than the middle.
    And an open rail leads an item with `padding-inline: 16px`. Those two buttons and the brand mark
    each started at the rail's own 20px padding edge instead, 16px short of that. Measured: items at
-   left 36, and 29, 20 and 29 for the three.
+   left 36, and 29, 20 and 29 for the three. The brand mark left this column on 2026-12-01 and stands
+   on the Search button's edge. See `#rail #brand .mark`.
    **M3's own reference leaves that offset.** `NavigationRail/navigation-rail.css` starts the menu
    button on the padding edge and pads an item 16px inside it, so that file draws two columns. A
    reader sees one column with three glyphs out of it, which reads as a fault rather than as a spec.
@@ -342,7 +345,8 @@ body.railopen #rail #brand { width: 168px; }
    to the button rather than to either home. Stated twice, the two drift the day one moves. */
 #railApps .i { font-size: 24px; }
 body.railopen #rail .railmenu { margin-inline-start: calc(16px - (40px - 24px) / 2); }
-body.railopen #rail .railbrand { padding-inline-start: calc(16px - (32px - 24px) / 2); }
+/* No lead on the brand row. See `#rail #brand .mark`. */
+body.railopen #rail .railbrand { padding-inline-start: 0; }
 /* **The glyph swaps, it does not turn.** M3 draws `menu` on a collapsed rail and `menu_open` on an
    expanded one, so the mark names the rail's own state. It was one `menu_open` turned 180 degrees,
    which names the direction of the next press instead. The repository owner asked for M3's pair on
@@ -4776,8 +4780,11 @@ body.side #side { display: flex; }
   }
   /* The occupants are absolute, so padding on `#pane` moves nothing. Each one starts under the top
      safe area, and the pane's own surface fills that strip. */
-  #pane :is(#side, #findpane) { top: env(safe-area-inset-top, 0px); }
-  #dataBox, #camBox, .docbox { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); }
+  /* `--ios-edge` clears the iOS 26 status bar blur in an installed app. See css/base.css. */
+  #pane :is(#side, #findpane) { top: calc(env(safe-area-inset-top, 0px) + var(--ios-edge)); }
+  #dataBox, #camBox, .docbox {
+    box-sizing: border-box; padding-top: calc(env(safe-area-inset-top, 0px) + var(--ios-edge));
+  }
   /* **This width changes nothing about the header any more, and that is the entry.** The leading
      button used to be a trailing close X above 600px and a leading one below it, moved by
      `order: -1`. It is a back arrow on the leading edge at every width now, so there is no order to

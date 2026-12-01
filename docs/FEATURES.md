@@ -21884,8 +21884,10 @@ effects:
 
 - The open rail box grew from 164px to 168px. The lockup needs 161px, and the container query that
   draws the word moved from 155px to 163px.
-- The rail lead went from 16px to 12px. The mark is now centred on the item glyph column, and no
-  longer on its leading edge.
+- The rail lead went from 16px to 0. The drawn edge of the mark stands at 24px, 4px inside the
+  leading edge of the Search button. The drawing starts 5% into its box, so the margin is 2.4px.
+  Yati chose the button's edge over the icon column, then asked for the mark a little further
+  right. A mark centred on the icon column drew its edge 2.4px off every edge near it.
 - Under 360px the phone bar box is 32px wide, not 24px.
 
 The glyph centres on the capitals of the word. Archivo puts its cap centre 0.01em above the centre of
@@ -21903,5 +21905,13 @@ keep their tile.
 `title-test.html` now asserts at every width that the mark has no tile and that its centre is within
 1px of the cap centre. It reads the cap centre from the font's own metrics. `m3-check.html` asserts
 on both themes that the mark has no tile and draws in `--accent-fill`, and that the About lockup does
-the same. Its one-column check holds the mark to the centre of the item glyph column. It no longer
-holds the mark to their size.
+the same. Its one-column check holds the drawn edge of the mark 4px inside the Search button's edge. It no
+longer holds the mark to the size of the item glyphs.
+
+The same day, Yati saw the app bar blur in the Home Screen app on iOS 26. iOS 26 blurs a band under
+the status bar, and in an installed app that band reaches past the top safe area. `--ios-edge` in
+`css/base.css` adds 12px under the inset for an installed app on iOS alone. The rule reads
+`display-mode: standalone` and `-webkit-touch-callout`, which only WebKit on iOS supports. The app
+bar, `--hdr`, the pane occupants and the full-screen dialogs all add it. Nobody measured the 12px on
+a device. If the blur still reaches the bar, raise that number. `m3-check.html` asserts that the
+rule exists.

@@ -1250,9 +1250,10 @@ async function desktop() {
        **Assert the property, never the 36 and the 24.** A rail at another padding, or an icon at
        another size, still has to draw one column. A pair of literals here passes a rail that moved
        every glyph together and fails one that moved none. */
-    /* **The brand mark is the one glyph that is larger, and it stands on the column's CENTRE.** It
-       is the bare glyph at 32px against the items' 24px, since 2026-12-01. So it leaves the edge and
-       size sets and is held to the centre of the others. The dark-theme tile it replaced is gone. */
+    /* **The brand mark is the one glyph off this column.** It is the bare glyph at 32px against the
+       items' 24px, since 2026-12-01, and its DRAWN edge stands 4px inside the Search button's
+       leading edge. The drawing starts 5% into its box. Yati chose that place. The dark-theme tile is
+       gone. */
     const oneColumn = label => {
       const all = [...railEl.querySelectorAll('.i')].filter(i => i.getClientRects().length);
       const g = all.filter(i => !i.closest('#brand')).map(i => i.getBoundingClientRect());
@@ -1262,10 +1263,11 @@ async function desktop() {
       is(new Set(g.map(b => Math.round(b.width) + 'x' + Math.round(b.height))).size, 1,
          label + ': and every one of them draws at one size');
       const mark = all.find(i => i.closest('#brand'));
-      if (mark) {
-        const m = mark.getBoundingClientRect(), c = g[0].left + g[0].width / 2;
-        is(Math.abs(m.left + m.width / 2 - c) <= 0.5, true,
-           label + ': the brand mark centres on the same column');
+      const fab = d.getElementById('railFind');
+      if (mark && fab.getClientRects().length) {
+        const m = mark.getBoundingClientRect(), f = fab.getBoundingClientRect();
+        is(Math.abs(m.left + m.width * 0.05 - (f.left + 4)) <= 0.5, true,
+           label + ': the drawn edge of the brand mark stands 4px inside the Search button\'s edge');
       }
     };
     oneColumn('shut rail');
@@ -2968,6 +2970,9 @@ async function mobileTargets() {
   settle();
   const css = ['base', 'chrome'].flatMap(n => sheetRules(d, n)).map(x => x.cssText).join('\n');
   is(/--hdr:[^;]*safe-area-inset-top/.test(css), true, 'the app bar height holds the top safe area');
+  /* The iOS 26 status bar blur reaches past the inset in an installed app (2026-12-01). */
+  is(/--hdr:[^;]*--ios-edge/.test(css) && /standalone[^]*?-webkit-touch-callout[^]*?--ios-edge:\s*12px/.test(css),
+     true, 'and an installed iOS app adds the 12px blur gap under it');
   is(/#pane :is\(#side, #findpane\)[^}]*safe-area-inset-top/.test(css), true,
      'the pane occupants start under the top safe area');
   is(/#dataBox, #camBox, \.docbox[^{]*\{[^}]*safe-area-inset-top/.test(css), true,
