@@ -21819,3 +21819,40 @@ A shut rail draws no logo, so it has no link to the map. Escape and Back close a
 `m3-check.html` asserts that the logo is a link to `./` that holds the mark and the word, and that
 `#netstats` is gone. `narrow-test.html` takes the link as its focusable control behind the block.
 The Help row for the logo now says what the press does.
+
+## The iOS icon is placed for the iOS corner (2026-12-01)
+
+The iOS home-screen icon looked off balance. Yati approved fix E on 2026-12-01. One master file,
+`branding/review/ios-tile-E.svg`, now holds the iOS tile. `icon-build.php` bakes every iOS tile from
+it.
+
+The master holds the glyph of `icon.svg` with one change. The bottom corners of the water body take
+a radius of 11.40 glyph units, not 15. The placement follows from the iOS corner:
+
+- The iOS tile corner is 22.37% of the tile.
+- The side margin and the bottom margin are both 13%.
+- The glyph scale is 0.8222, with `translate(8.89 17.11)`.
+- The water body corner is (22.37 - 13) / 0.8222 = 11.40 glyph units.
+
+So the bottom corners of the water body are concentric with the corner that iOS cuts.
+
+Before this change, the iOS tiles used two placements. `icon-180.png` drew the glyph 76% wide, with
+21px at the sides and 37px at the top and bottom. `AppIcon-1024.png` drew it 72% wide and lifted.
+Now one placement serves these files:
+
+- `icon-180.png`, the `apple-touch-icon`, and its brand kit copy `branding/icon/web/apple-touch-icon.png`.
+- `AppIcon-1024.png`, `AppIcon-dark-1024.png` and `AppIcon-tinted-1024.png`. The dark variant draws
+  `#8AA4FF` on transparency. The tinted variant draws white on black.
+- The two Icon Composer layers, `1-water.svg` and `2-marker.svg`.
+
+These files did not change. `icon.svg`, the favicon, the `--i-flood` mask and the red alert favicon
+draw the bare glyph, and not a tile. The Android adaptive icon and the two maskable PWA icons keep
+their own placement. Android crops to a 66dp safe zone and a maskable icon crops to an 80% circle.
+iOS does not apply those masks, so the iOS placement does not apply to them.
+
+The `?v=` on the `apple-touch-icon` link and on the four manifest icons went from 4 to 5.
+`branding/review/ios-icon-E.png` shows the old and the new 180 pixel icon side by side. It shows each
+at 60, 120 and 180 pixels, on a light and a dark wallpaper, with the iOS corner mask.
+
+iOS caches a home-screen icon. A phone keeps the old icon until you delete the app from the home
+screen and add it again.

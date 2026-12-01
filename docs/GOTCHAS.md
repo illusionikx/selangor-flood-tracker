@@ -680,8 +680,10 @@ frames only exist because we ran when they were taken. To re-test the capture pa
   home-screen icon. It flattens it onto a colour of its own choosing, historically black. That is the
   exact plate that was deliberately removed. So `apple-touch-icon` points at an opaque square. iOS
   rounds the corners itself. The squircle bites anything near the edge. Since 2026-11-25 that square
-  is full-bleed volt with the white glyph at 0.85 of the layout. It was a white tile with a blue
-  glyph. **Do not pre-round it.** iOS then rounds it twice. **Do not point `apple-touch-icon` back at
+  is full-bleed volt with a white glyph. It was a white tile with a blue glyph. Since 2026-12-01 the
+  glyph comes from `branding/review/ios-tile-E.svg`, not from `icon.svg`. That master places the
+  glyph for the iOS corner. See "The iOS icon is placed for the iOS corner" in `docs/FEATURES.md`.
+  **Do not pre-round it.** iOS then rounds it twice. **Do not point `apple-touch-icon` back at
   `icon-192.png`.** That file has transparent corners. It looks right in every browser you can test
   locally, and black in the corners on a phone. An iOS install keeps its old icon until someone
   adds the app to the home screen again.
