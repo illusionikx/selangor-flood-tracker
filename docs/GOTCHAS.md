@@ -1662,12 +1662,13 @@ clicks whatever you do with them. So the third of any fast burst is a triple-cli
 - **`#alertBtn`'s `aria-expanded` is synced from `openSide()`/`closeSide()` in map.js**, not from the
   click that opened it. The panel has half a dozen other ways to change what is in it. They are a
   pin, the table, "you are here" and the ×. Every one of them left the button lying.
-- **The logo is a link inside `#brand`, and a move of `#brand` blurs it.** `place()` in `js/ui.js`
-  moves the heading between the app bar and the rail at 600px. A move blurs a focused descendant in
-  every engine. So `place()` keeps the focus for the logo link as it does for the search. The link
-  is `.home`, and it holds `.mark` and `.word`. It carries the flex row, and `#brand` stays the size
-  container. A rule that reads `#brand > .mark` matches nothing now. `#netstats`, the diagnostics
-  popover that the mark opened, left on 2026-12-01. The entries below that name it are history.
+- **`#netstats` is a sibling of the `<h1>`, not a child of the mark that opens it.** A `<table>` is
+  flow content and cannot legally sit inside a heading. So the popover is anchored against the
+  window and revealed by `body:has(#brand .mark:hover)`. There is no combinator that walks back out
+  of the heading to a sibling. The `body` selector, not `header`, is what lets one popover answer
+  for both of the heading's homes — see the entry on that below. The touch path toggles `.open` on
+  `.mark` itself now: there is no separate status dot to carry it. `#netstats` has to stop its own
+  clicks (ui.js), because it is no longer inside the element the document handler exempts.
 - **You cannot focus something you are still animating into view.** Two separate traps, both silent,
   and `#gotoBox` hit each in turn. A transitioned `visibility` *interpolates*: at t=0 of
   hidden→visible it still computes to `hidden`, so `focus()` is refused — hence `visibility 0s .25s`

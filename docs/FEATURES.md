@@ -21796,26 +21796,3 @@ names do not change.
 
 This reverses an earlier line here, "`url(#darkground)` renders in Playwright WebKit, so there is no
 fallback filter." Playwright WebKit on Windows still draws the matrix, so it cannot show the fault.
-
-## The logo goes to the map (2026-12-01)
-
-The repository owner asked for the logo to go home on a press, on a phone and on a desktop. The
-lockup in `#brand` is now one link, `<a class="home" href="./">`, around the mark and the word.
-
-A press closes every open view through the router and moves the map to the landing view. The router
-step is `navigate('/')`, and it runs only when the path is not `/` already. So a press on the bare
-map adds no second history entry. `homeView()` in `js/map.js` holds the landing view, and the first
-landing calls it too. A press with Ctrl, Shift, Alt, Meta or a middle button keeps the browser's own
-behavior, so a new tab still opens. `href="./"` resolves against `<base href>`, so the link is right
-on a host and on Pages.
-
-The mark opened the feed diagnostics popover, `#netstats`, until this change. One target cannot do
-both jobs, and the owner chose to cut the popover. Settings, Readings shows the same feed facts from
-`feedRows()` and `sourceRows()`. The one fact it does not show is the status word: live, cached,
-stale, offline or test mode. The test mode chip on the map still states test mode.
-
-A shut rail draws no logo, so it has no link to the map. Escape and Back close a view there.
-
-`m3-check.html` asserts that the logo is a link to `./` that holds the mark and the word, and that
-`#netstats` is gone. `narrow-test.html` takes the link as its focusable control behind the block.
-The Help row for the logo now says what the press does.
