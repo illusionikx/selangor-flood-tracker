@@ -246,6 +246,10 @@ try {
     }
     /* The two dark chains have to DIFFER. Both assertions above pass on a day somebody makes them
        identical by editing this file rather than the stylesheet. */
+    /* Apple's engine runs this chain in script (`darkPixel()` in js/map.js), so the two copies must
+       agree. This page runs in Chrome, which takes the stylesheet's chain. */
+    if (t === 'dark') ok('the script chain for Apple\'s engine matches the stylesheet',
+      WANT.dark.ground === `${M.DARK_CHAIN} url("#darkground")`, M.DARK_CHAIN);
     if (t === 'dark') ok('the two dark panes take different chains',
       getComputedStyle(document.querySelector('.leaflet-tile-pane')).filter
         !== getComputedStyle(document.querySelector('.leaflet-labels-pane')).filter,

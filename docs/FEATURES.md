@@ -21772,15 +21772,50 @@ On an iPhone the app went dark and the map stayed light. The suspect is the SVG 
 over GPU layers, and Leaflet puts each tile on one. WebKit bug 154108 reports that case.
 
 `js/map.js` writes a `webkit` class on the root element when `navigator.vendor` starts with
-`Apple`. `css/map.css` then gives the tile pane the same chain without the `url()` term. Chrome and
-Firefox keep the navy matrix. Every browser on iOS uses WebKit, so iOS Chrome takes the fallback too.
+`Apple`. Every browser on iOS uses WebKit, so iOS Chrome takes this path too. Chrome and Firefox
+keep the CSS chain with the SVG matrix.
+
+The first try dropped the `url()` term on that engine. The phone then drew a dark map, which showed
+the cause, but the roads were orange again.
+
+So on Apple's engine each dark ground tile is a canvas. `darkPixel()` runs the whole chain in script,
+step by step, as the Filter Effects spec defines it. It reads the matrix from `#darkground` in
+`index.html`, so the matrix has one home. `css/map.css` gives the tile pane no filter on that engine.
+CARTO answers `Access-Control-Allow-Origin: *`, so the canvas can read its own pixels.
+
+Measured at one view: the WebKit canvas ground and the Chrome filtered ground match to the pixel.
+`map-limits-test.html` asserts that `DARK_CHAIN` in `js/map.js` matches the stylesheet chain.
+
+Rejected: a chain of CSS functions with no SVG. The best fit kept the roads silver, but the water came
+out `#285487` against `#113b87`, and the land went neutral grey. CSS functions turn every hue by the
+same amount, so they cannot pull the orange out of the roads and keep the blue in the water.
+
+Costs: each tile takes a script pass on the phone, and no one measured that pass there. A cache keyed
+by color keeps it short, because Voyager draws about 4,000 colors. The light theme and the place
+names do not change.
 
 This reverses an earlier line here, "`url(#darkground)` renders in Playwright WebKit, so there is no
-fallback filter." Playwright WebKit on Windows still draws the matrix. So it cannot show the
-fault, and no test in this repository can prove the cause. Only the phone can.
+fallback filter." Playwright WebKit on Windows still draws the matrix, so it cannot show the fault.
 
-The cost: on Apple's engine the dark roads draw brown and orange again, beside the amber and red
-status pins. That is the map from before 2026-11-27. A tuned set of CSS functions could bring the
-navy back without SVG. That waits until the phone shows the cause.
+## The logo goes to the map (2026-12-01)
 
-Not built: a pixel test that detects the fault at run time. A canvas cannot read a filtered element.
+The repository owner asked for the logo to go home on a press, on a phone and on a desktop. The
+lockup in `#brand` is now one link, `<a class="home" href="./">`, around the mark and the word.
+
+A press closes every open view through the router and moves the map to the landing view. The router
+step is `navigate('/')`, and it runs only when the path is not `/` already. So a press on the bare
+map adds no second history entry. `homeView()` in `js/map.js` holds the landing view, and the first
+landing calls it too. A press with Ctrl, Shift, Alt, Meta or a middle button keeps the browser's own
+behavior, so a new tab still opens. `href="./"` resolves against `<base href>`, so the link is right
+on a host and on Pages.
+
+The mark opened the feed diagnostics popover, `#netstats`, until this change. One target cannot do
+both jobs, and the owner chose to cut the popover. Settings, Readings shows the same feed facts from
+`feedRows()` and `sourceRows()`. The one fact it does not show is the status word: live, cached,
+stale, offline or test mode. The test mode chip on the map still states test mode.
+
+A shut rail draws no logo, so it has no link to the map. Escape and Back close a view there.
+
+`m3-check.html` asserts that the logo is a link to `./` that holds the mark and the word, and that
+`#netstats` is gone. `narrow-test.html` takes the link as its focusable control behind the block.
+The Help row for the logo now says what the press does.

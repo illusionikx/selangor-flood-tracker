@@ -85,13 +85,11 @@
 :root.carto[data-theme="dark"] .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(2.04) contrast(1.08) url(#darkground);
 }
-/* **Apple's engine takes the chain without the matrix.** An iPhone kept the light ground on the dark
-   theme. Safari does not run an SVG `url()` filter over GPU layers, and each Leaflet tile is one.
-   `js/map.js` writes the `webkit` class. The cost: roads draw brown and orange on that engine, as
-   they did before 2026-11-27. */
-:root.carto.webkit[data-theme="dark"] .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(2.04) contrast(1.08);
-}
+/* **Apple's engine takes no filter here, because its tiles arrive dark.** An iPhone kept the light
+   ground on the dark theme. Safari does not run an SVG `url()` filter over GPU layers, and each
+   Leaflet tile is one. A chain without the matrix drew orange roads. So `darkPixel()` in js/map.js
+   runs this whole chain on each tile's pixels, and `js/map.js` writes the `webkit` class. */
+:root.carto.webkit[data-theme="dark"] .leaflet-tile-pane { filter: none; }
 
 /* Zoom sits bottom-right (Maps-style), clear of the alert panel. */
 /* Leaflet gives its control corners `z-index: 1000`, above everything this page has — the splash

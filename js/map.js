@@ -283,11 +283,11 @@ const PROVIDER = CARTO_KEY
    Voyager out of a light one. The Esri fallback is already dark, and an inversion of it draws a
    white map. So the rule names this class, and the fallback never takes it. */
 if (CARTO_KEY) document.documentElement.classList.add('carto');
-/* **Apple's engine gets the dark ground without the SVG colour matrix.** On an iPhone the dark map
-   stayed light while the app went dark, and the matrix is the suspect. Safari does not run an SVG
-   `url()` filter over GPU layers, and Leaflet gives each tile one (WebKit bug 154108). Desktop
-   WebKit on Windows draws it, so no test here can prove the cause. `navigator.vendor` reads
-   `Apple Computer, Inc.` in every WebKit browser, which includes Chrome and Firefox on iOS. */
+/* **Apple's engine recolors the dark ground in script.** On an iPhone the dark map stayed light while
+   the app went dark. Safari does not run an SVG `url()` filter over GPU layers, and Leaflet gives each
+   tile one (WebKit bug 154108). The phone showed it: without the matrix the ground went dark. Desktop
+   WebKit on Windows draws the matrix, so no test here can show the fault. See `darkPixel()`.
+   `navigator.vendor` reads `Apple Computer, Inc.` in every WebKit browser, iOS Chrome included. */
 if (navigator.vendor?.startsWith('Apple')) document.documentElement.classList.add('webkit');
 if (!CARTO_KEY) for (const a of document.querySelectorAll('.tileprov')) {
   a.textContent = 'Esri';
@@ -388,6 +388,29 @@ const Ground = L.TileLayer.extend({
     return !!cover && cover.intersects(this._tileCoordsToBounds(c));
   },
   _onCreateLevel(level) { clipLevel(this, level); },
+  /* **On Apple's engine the dark ground is recolored in script, one tile at a time.** See `darkPixel()`.
+     The tile is a canvas rather than an `<img>`, and CARTO answers `Access-Control-Allow-Origin: *`,
+     so the canvas can read its own pixels. Every other case keeps Leaflet's own `<img>`. */
+  createTile(coords, done) {
+    if (!this.options.recolor) return L.TileLayer.prototype.createTile.call(this, coords, done);
+    const c = document.createElement('canvas');
+    c.setAttribute('role', 'presentation');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height);
+      recolor(d.data);
+      x.putImageData(d, 0, 0);
+      done(null, c);
+    };
+    img.onerror = e => done(e, c);
+    img.src = this.getTileUrl(coords);
+    return c;
+  },
   /* **A LATE TILE GETS A SECOND PRUNE.** Leaflet 1.9.4 removes the old zoom level once, 250ms after
      the last tile of the new level loads. A tile that has not finished its fade by then keeps its
      parents. No later pass removes them, because `_updateOpacity` prunes only for a tile that was
@@ -402,6 +425,45 @@ const Ground = L.TileLayer.extend({
     this._latePrune = setTimeout(() => { if (this._map && !this._noPrune) this._pruneTiles(); });
   },
 });
+
+/* **THE DARK GROUND IN SCRIPT, FOR APPLE'S ENGINE.** Safari does not run an SVG `url()` filter over GPU
+   layers, and Leaflet gives each tile one, so an iPhone drew the light ground under a dark app (WebKit
+   bug 154108). A chain without the matrix turned dark but drew the roads orange again, and no chain of
+   CSS functions holds the blue water and the silver roads at once.
+   So this function runs the whole dark chain on one pixel, in sRGB, the way the Filter Effects spec
+   defines each step. `DARK_CHAIN` must match the `.leaflet-tile-pane` rule in css/map.css, and
+   `map-limits-test.html` asserts that it does. The matrix is read from `#darkground` in index.html,
+   so it has one home. Voyager draws a few thousand colors, so a cache makes each tile cheap. */
+export const DARK_CHAIN = 'invert(1) hue-rotate(180deg) brightness(2.04) contrast(1.08)';
+const cl = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+let MATRIX;
+const seen = new Map();
+function darkPixel(r, g, b) {
+  MATRIX ??= document.querySelector('#darkground feColorMatrix').getAttribute('values').trim().split(/\s+/).map(Number);
+  // invert(1), then hue-rotate(180deg): the spec's rotation matrix at cos -1 and sin 0.
+  [r, g, b] = [1 - r, 1 - g, 1 - b];
+  [r, g, b] = [cl(-0.574 * r + 1.430 * g + 0.144 * b),
+               cl(0.426 * r + 0.430 * g + 0.144 * b),
+               cl(0.426 * r + 1.430 * g - 0.856 * b)];
+  // brightness(2.04), then contrast(1.08).
+  [r, g, b] = [r, g, b].map(v => cl((cl(v * 2.04) - 0.5) * 1.08 + 0.5));
+  const m = MATRIX;
+  return [0, 5, 10].map(i => cl(m[i] * r + m[i + 1] * g + m[i + 2] * b + m[i + 4]));
+}
+function recolor(px) {
+  for (let i = 0; i < px.length; i += 4) {
+    const k = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
+    let out = seen.get(k);
+    if (out === undefined) {
+      const [r, g, b] = darkPixel(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255);
+      out = (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
+      seen.set(k, out);
+    }
+    px[i] = out >> 16;
+    px[i + 1] = (out >> 8) & 255;
+    px[i + 2] = out & 255;
+  }
+}
 
 // The box in one level's own pixels: projected at that level's zoom, less that level's origin.
 function clipLevel(layer, level) {
@@ -447,6 +509,14 @@ function setLimits() {
 /* Exported so a caller can wait for the box rather than race it. It never rejects: the catch at the
    foot of this chain is the last link, so `coverReady.then(...)` runs on a failed fetch too, with
    `inCover()` then answering yes for every point. */
+/* The landing view: the coverage box at the lowest zoom that fills the map card. The landing calls
+   it once with no animation. The logo calls it on a press, animated, through `js/ui.js`. A box that
+   failed to load falls back to the first view that `L.map` states. */
+export function homeView(animate = true) {
+  if (cover) map.setView(cover.getCenter(), map.getBoundsZoom(cover, true), { animate });
+  else map.setView([3.2, 101.4], 9, { animate });
+}
+
 export const coverReady = fetch('border.json')
   .then(r => r.ok ? r.json() : Promise.reject(r.status))
   .then(geo => {
@@ -490,7 +560,7 @@ export const coverReady = fetch('border.json')
        new bounds. The `setView` after it did not stop that animation. Leaflet drops any `setView`
        while `_animatingZoom` is set, so a fast cold landing on `/station/<id>` lost its zoom to the
        station. A view set first is inside both limits, and `setLimits()` then moves nothing. */
-    map.setView(cover.getCenter(), map.getBoundsZoom(cover, true), { animate: false });
+    homeView(false);
     setLimits();
   })
   // A failed box draws the whole ground, because a map with no ground is worse than every tile.
@@ -508,7 +578,9 @@ function setBasemap() {
      soft. Every pin, label and heat blob is drawn by this app and stays sharp.
      CARTO caches to zoom 20, so its half of `PROVIDER` states no `maxNativeZoom` at all. */
   const opt = PROVIDER.opt;
-  tiles = new Ground(PROVIDER.ground(key), opt).addTo(map);
+  // Apple's engine on the dark CARTO ground recolors in script. See `darkPixel()`.
+  const recolor = !!CARTO_KEY && key === 'dark' && document.documentElement.classList.contains('webkit');
+  tiles = new Ground(PROVIDER.ground(key), { ...opt, recolor }).addTo(map);
   // A ground that bakes in its own place names states none. A second copy draws every name twice.
   const names = PROVIDER.names(key);
   labels = names ? new Ground(names, { ...opt, pane: 'labels' }).addTo(map) : null;
