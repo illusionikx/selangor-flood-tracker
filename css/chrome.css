@@ -141,7 +141,7 @@ header {
     position: absolute; right: 4px; display: flex; align-items: center;
   }
   header .hactions .icon { width: 48px; height: 48px; }
-  /* The mark opens the feed diagnostics. Its box stays 24px, so the lockup does not move, and its
+  /* The mark is part of the link to the map. Its box stays 24px, so the lockup does not move, and its
      tap area is 48px. */
   header #brand .mark::after { content: ''; position: absolute; inset: -12px; }
 }
@@ -198,9 +198,14 @@ header {
 :root[data-theme="dark"] :is(#rail, header) #brand .brand {
   font-size: 19.2px; color: var(--on-accent-fill);
 }
-/* Just the glyph's own box, so the status dot has a corner to hang off. `cursor: help` and the hover
-   target are on the mark rather than the whole h1: the wordmark is a title, not a control. */
-#brand .mark { position: relative; display: flex; flex: none; cursor: help; }
+/* **The lockup is one link to the map, since 2026-12-01.** The link carries the row that `#brand`
+   states, so the mark and the word keep their places. `#brand` stays the size container, and the
+   query that draws the word still reads its box. */
+#brand .home {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  color: inherit; text-decoration: none; border-radius: 4px;
+}
+#brand .mark { position: relative; display: flex; flex: none; }
 
 /* --- navigation rail ---------------------------------------------------------------------------
    M3's collapsed rail: 80px wide, on the surface tone. It runs the full
@@ -516,9 +521,8 @@ body.railopen #rail .railitem[aria-current="page"]:active {
    this on 2026-08-24. The brand, the divider, Settings, Help and About draw at 220px alone.
    The divider goes with them. It separates the four destinations from the other three, and with all
    three gone it separates nothing.
-   **This costs the diagnostics popover while the rail is shut.** `#netstats` opens on
-   `body:has(#brand .mark:hover)`, and a hidden brand has no hover to give. One press of the rail
-   toggle brings it back, and the About dialog's Developer section still holds the source counters. */
+   **A shut rail has no logo, so it has no logo link to the map.** Escape and Back close a view
+   there. */
 body:not(.railopen) #rail .railbrand,
 body:not(.railopen) #rail hr,
 body:not(.railopen) #rail #railSettings,
@@ -1172,7 +1176,7 @@ body.railopen.kbmode #rail .railfab[data-key]::after { margin-inline-start: 12px
 /* --- developer section -------------------------------------------------------------------------- */
 
 /* `separate`, not `collapse` — collapse drops padding on the table box, which is the same trap
-   #netstats already documents. */
+   the gotcha list records. */
 #devstats { border-collapse: separate; width: 100%; margin: 12px 0; font-size: 13px; }
 #devstats td { padding: 3px 0; vertical-align: top; }
 #devstats td:first-child { width: 42%; color: var(--muted); }
@@ -2408,50 +2412,6 @@ table.data td.empty::after, .camempty::after {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
-
-/* --- the diagnostics popover ------------------------------------------------------------------ */
-
-/* **There is no status dot any more. Only the glyph stays.** A coloured dot once sat on the mark's
-   bottom-right corner. It was the one always-visible sign that the feed was alive. The rail above
-   600px left no room for it. The repository owner accepted the cost: nothing on screen reports a
-   stale poll at a glance any more. The diagnostics stay one hover away, on the glyph itself.
-   `tabindex="0"` moved onto `.mark` in index.html, so a keyboard reader still reaches this popover.
-   js/net.js paints no colour at all now. The word it used to carry still leads the `status` row in
-   the table below. */
-
-/* **Fixed against the window, and it adds `--rail-w` itself.** It was absolute inside `<header>`,
-   which carried `left: var(--rail-w)` of its own, so adding the rail term here counted it twice:
-   200px from the window collapsed, 448px expanded, against a mark sitting at roughly 20 to 44px.
-   That reasoning ended on 2026-08-24. `header` is a 40px pill inside the map card above 600px, and
-   a 236px popover cannot be positioned from one. So the popover left that element, and the rail
-   term IS this rule's to add now.
-   The desktop `top: 104px` sums the rail's own three: 44px of block padding, a 56px menu slot and
-   the 4px above the brand slot. Stated here because the rail states them there. The mark that opens
-   this lives in the rail at that width, so the popover stands beside the rail.
-   `m3-check.html` reads the popover's left edge back against the RAIL's own right edge, rather than
-   against either literal — that is the assertion a double-counted `--rail-w` term fails. */
-#netstats {
-  position: fixed; z-index: 601; top: calc(var(--hdr) + 8px);
-  left: calc(var(--rail-w) + 12px); width: 236px;
-  padding: 14px 16px; border-radius: 12px; opacity: 0; visibility: hidden;
-  transition: opacity .12s ease, visibility .12s;
-  /* collapsed borders make the browser drop padding on the table box */
-  border-collapse: separate; border-spacing: 0;
-  font-size: 12px; font-weight: 400; color: var(--on-surface);
-}
-/* `:has` on the BODY, because the trigger and the popover are not in one box: the mark moves into
-   the rail above 600px and the popover stays where it is. Body is the one ancestor that holds both
-   at either width. `.open` is for touch, where there is no hover to reveal it. */
-body:has(#brand .mark:hover) #netstats,
-body:has(#brand .mark:focus-within) #netstats,
-body:has(#brand .mark.open) #netstats { opacity: 1; visibility: visible; }
-@media (min-width: 601px) {
-  /* It is fixed against the window now, so the rail term is its own to state and its own to
-     travel on. `left` rides `--m3-rail`, the same motion the rail's own width takes. */
-  #netstats { top: 104px; left: calc(var(--rail-w) + 8px); transition: opacity .12s ease,
-              visibility .12s, left var(--m3-rail); }
-}
-#netstats .note td { padding-top: 10px; line-height: 1.45; font-size: 11px; }
 
 /* --- the pane's occupants ------------------------------------------------------------------------
    Two of them: `#side` at every width, and `#findpane` below 600px.
@@ -4450,10 +4410,6 @@ body.side #side { display: flex; }
      to fit. Both are long gone — the controls moved into the rail and the status dot is deleted —
      so the container query on `#brand` is what decides it now, and a 32px box draws the drop alone.
      Nothing to state at this width any more. */
-  /* The popover clears the two-row header rather than the one-row one; --hdr already carries the
-     difference, so this only has to stop sitting under the ticker's rule. */
-  /* Under the pill rather than under a two-row bar. The mark it opens from rides that pill now. */
-  #netstats { top: var(--top-free); left: calc(var(--gap) + 12px); }
   /* **`#locate` draws at this width too, and the navigation bar has no location item.** A reader
      asked for both on 2026-09-15. It hid here from 2026-08-25, while the bar carried the control.
      The cell takes the 44px that css/map.css gives the two zoom links here, so the three stay one

@@ -509,6 +509,14 @@ function setLimits() {
 /* Exported so a caller can wait for the box rather than race it. It never rejects: the catch at the
    foot of this chain is the last link, so `coverReady.then(...)` runs on a failed fetch too, with
    `inCover()` then answering yes for every point. */
+/* The landing view: the coverage box at the lowest zoom that fills the map card. The landing calls
+   it once with no animation. The logo calls it on a press, animated, through `js/ui.js`. A box that
+   failed to load falls back to the first view that `L.map` states. */
+export function homeView(animate = true) {
+  if (cover) map.setView(cover.getCenter(), map.getBoundsZoom(cover, true), { animate });
+  else map.setView([3.2, 101.4], 9, { animate });
+}
+
 export const coverReady = fetch('border.json')
   .then(r => r.ok ? r.json() : Promise.reject(r.status))
   .then(geo => {
@@ -552,7 +560,7 @@ export const coverReady = fetch('border.json')
        new bounds. The `setView` after it did not stop that animation. Leaflet drops any `setView`
        while `_animatingZoom` is set, so a fast cold landing on `/station/<id>` lost its zoom to the
        station. A view set first is inside both limits, and `setLimits()` then moves nothing. */
-    map.setView(cover.getCenter(), map.getBoundsZoom(cover, true), { animate: false });
+    homeView(false);
     setLimits();
   })
   // A failed box draws the whole ground, because a map with no ground is worse than every tile.

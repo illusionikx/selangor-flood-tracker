@@ -5,9 +5,9 @@ import { KINDS, MAST, camSrc, FEED, FEED_WX, STATIC, NEAR_MAX_KM, NOTICE, NOTICE
 import { state, PREFS, PREFS_KEY, save, visitLayer } from './state.js';
 import { siteName, el, distKm, ignoredIds, leads, favIds, isFav, squash, termsOf, matches, esc,
          warnWhen, snack, pushState } from './util.js';
-import { setTheme, applyTheme, flashTo, fitMarks, closeSide, showPlace, side, railSync } from './map.js';
+import { setTheme, applyTheme, flashTo, fitMarks, closeSide, showPlace, side, railSync, homeView } from './map.js';
 import { showHere, findMe } from './locate.js';
-import { view, sync, navigate, rewrite } from './route.js';
+import { view, sync, navigate, rewrite, path } from './route.js';
 import { syncHeat, heatOpacity, heatStyle, heat, rainHeat, minDefault, HEAT_OPACITY_TOP, HEAT_OPACITY,
          HEAT_OPACITY_MAX } from './heat.js';
 import { byId } from './stations.js';
@@ -204,16 +204,16 @@ function paintDev() {
   el('devSources').innerHTML = j ? devTable(['Source', 'Online', 'Recent', 'Newest'], bySourceRows(j)) : '';
   // net.js sets `last` to null on any fetch error, so a missing payload here can mean two different
   // things: nothing has ever arrived, or a poll ran and failed after an earlier one succeeded.
-  // #netstats already tells these apart (it reports `status: offline` with the problem), so this
-  // row must too, or a reader watching Developer sees "no payload yet" during a live outage.
+  // This row tells the two apart, or a reader watching Developer sees "no payload yet" during a
+  // live outage.
   el('devstats').innerHTML = !j
     ? `<tr><td class="muted" colspan="2">${state.data.length ? 'last poll failed' : 'no payload yet'
         }</td></tr>`
     : [...feedRows(j), ...sourceRows(j)]
         .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
 }
-// A poll can land while the dialog sits open on the Developer section — #netstats re-renders every
-// 30 seconds for the same reason: a frozen "last checked" reads as a page that has stopped. `poll`
+// A poll can land while the dialog sits open on the Developer section. A frozen "last checked"
+// reads as a page that has stopped. `poll`
 // only fires once a payload actually exists, and only from a real fetch, never from a re-render the
 // filters trigger — see the dispatch in net.js. Repainting only while the dialog is open matches
 // openSide()'s own rule for the station panel: nothing redraws what nobody can see.
@@ -1182,15 +1182,17 @@ document.querySelectorAll('.info').forEach(info => {
   };
 });
 addEventListener('resize', () => document.querySelectorAll('.info.open').forEach(fitTip));
-// There is no separate dot any more — see index.html. The mark itself now carries `tabindex="0"`.
-// It is the same 24px target that opens the diagnostics on a tap, the same shape `.info` uses.
-const netMark = document.querySelector('#brand .mark');
-netMark.onclick = e => { e.stopPropagation(); netMark.classList.toggle('open'); };
-// The popover is no longer inside the thing that opens it (see index.html), so it has to keep its
-// own clicks off the close-everything handler below.
-el('netstats').onclick = e => e.stopPropagation();
+/* **The logo goes to the map.** It closes every open view through the router, and then moves the
+   map to the landing view. A press with a modifier key or a middle button keeps the browser's own
+   behavior, so a new tab still opens. At `/` no view is open, so the press only moves the map, and
+   the history gets no second entry for the same path. */
+document.querySelector('#brand .home').onclick = e => {
+  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if (path() !== '/') navigate('/');
+  homeView();
+};
 document.addEventListener('click', () => {
-  netMark.classList.remove('open');
   document.querySelectorAll('.info.open').forEach(i => i.classList.remove('open'));
 });
 
@@ -1200,8 +1202,7 @@ document.addEventListener('click', () => {
    leading edge and the bar is the ticker's strip, so the brand belongs in the rail.
    A second copy in the markup is a second `<h1>` for a screen reader to read, and a CSS move is not
    a thing CSS can do. So one node moves, on the breakpoint.
-   `#netstats` does NOT move. It is positioned against the window at both widths, and chrome.css
-   carries the two placements. Moving it would put a 236px popover inside a 96px box that clips. */
+   The heading holds the logo's link to the map, so the link moves with it. */
 {
   const wide = matchMedia('(min-width: 601px)');
   const brand = el('brand'), slot = document.querySelector('#rail .railbrand'),
@@ -1212,9 +1213,9 @@ document.addEventListener('click', () => {
      **The search moves the other way.** It is written outside the pane, because a closed `<dialog>`
      is `display: none` and the docked card above 600px cannot draw inside one. So the phone is the
      case that needs the move, and `#pane` is where it goes.
-     **Moving a node blurs its focused descendant, in every engine.** `#brand` holds nothing
-     focusable, so only `find`'s move needs the guard `syncPane()` already states for the pane
-     itself: capture `document.activeElement` before the move, and restore it after. Without this a
+     **Moving a node blurs its focused descendant, in every engine.** Both moves need the guard
+     `syncPane()` already states for the pane itself, because `#brand` holds the logo link since
+     2026-12-01: capture `document.activeElement` before the move, and restore it after. Without this a
      reader typing in `#goto`, or arrowing through `#gotoHits`, loses the field on a tablet rotate or
      a window dragged across 600px.
      **`aria-controls` follows the box too.** `#railFind` names `#pane` in the markup, which is right
@@ -1222,7 +1223,8 @@ document.addEventListener('click', () => {
      search never opens `#pane` at all — it floats as its own card — so the button has to name
      `#findpane` there instead, or a screen reader is told it expands a dialog that never moves. */
   const place = () => {
-    const focused = document.activeElement, keepFocus = focused && find.contains(focused);
+    const focused = document.activeElement,
+          keepFocus = focused && (find.contains(focused) || brand.contains(focused));
     (wide.matches ? slot : bar).prepend(brand);
     (wide.matches ? document.body : paneEl).append(find);
     /* **The theme switch does NOT move any more.** It travelled into the app bar's trailing group

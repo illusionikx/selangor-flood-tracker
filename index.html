@@ -288,16 +288,16 @@
   <!-- The wordmark shortens rather than ellipsises. Three spellings, one shown at a time, chosen by
        the width of the title rail itself — see `#brand` in css/chrome.css. Only one is ever in
        the render tree, so a screen reader reads one heading. -->
-  <!-- **The status dot is gone. Only the glyph stays.** A coloured dot once sat on the mark's
-       corner. It was the one always-visible sign that the feed was alive. The rail above 600px left
-       no room for it. `js/net.js` paints no colour there any more. `tabindex="0"` now sits on the
-       mark itself. Hover or focus on the glyph still opens #netstats below. A tap still toggles
-       `.open` for touch.
-       **`role="button"` is required, not decoration.** A `<span>` with no role maps to `generic`,
-       and ARIA forbids a naming attribute on that role — `aria-label` may not be exposed at all.
-       The mark is focusable and opens a popover, so it needs a role that admits a name. -->
-  <h1 id="brand"><span class="mark" role="button" tabindex="0" aria-label="Feed diagnostics"
-        ><i class="glyph brand i i-flood"></i></span><span class="word">Flood Watch</span></h1>
+  <!-- **The logo is a link to the map, since 2026-12-01**, on the repository owner's instruction. A
+       press closes every open view and moves the map back to the landing view. `js/ui.js` holds the
+       handler. A modified press (Ctrl, Shift, middle button) keeps the browser's own behavior.
+       The mark opened a feed diagnostics popover until then. The owner cut that popover, because one
+       target cannot do two jobs. Settings, Readings shows the same feed facts.
+       `href="./"` resolves against `<base href>`, so the link names the map on a host and on Pages.
+       The link text is the word, so its name is `Flood Watch` at every width. Under 360px the word
+       is clipped to one pixel and still names the link. -->
+  <h1 id="brand"><a class="home" href="./" data-tip="Go to the map"><span class="mark"
+        ><i class="glyph brand i i-flood"></i></span><span class="word">Flood Watch</span></a></h1>
   <!-- **The lockup is on the leading edge since M-R2**, and the overflow menu left this bar for the
        navigation bar. The theme switch keeps the trailing edge, in one absolutely positioned box. -->
   <!-- **The trailing slot holds the theme switch since 2026-10-14**, on the repository owner's
@@ -328,11 +328,6 @@
      `aria-hidden`: the same stations are in the alert panel as a real list, so a screen reader gets
      them there rather than as an endlessly repeating strip. -->
 <div id="ticker" aria-hidden="true"><div class="tk-win"><div class="tk-run"></div></div></div>
-<!-- Outside the <h1>, because a <table> is flow content and cannot legally live inside a heading.
-     Outside <header> too: it is fixed against the window and adds `--rail-w` itself. The mark that
-     opens it lives in the rail above 600px, so the popover stands beside the rail there, and under
-     the app bar below it. -->
-<table id="netstats" class="surface"></table>
 <!-- M3's navigation rail, collapsed variant. Every number comes from
      https://github.com/bczak/m3you/blob/development/src/components/NavigationRail/navigation-rail.css
      It is a `<nav>` and never a dialog, so it does not join the roll call in m3-check.html and needs
@@ -1005,8 +1000,8 @@
 
   <h3>On the map</h3>
   <div class="key">
-    <span class="ctl" data-mark="main:feed"><i class="i i-flood"></i><b>Feed status</b></span>
-    <span>Shows the state of the data feed.</span>
+    <span class="ctl" data-mark="main:feed"><i class="i i-flood"></i><b>Logo</b></span>
+    <span>Goes to the map. It closes any open panel and shows the whole area.</span>
 
     <span data-mark="main:strip"><b>The moving strip</b></span>
     <span>Lists every station on alert. A weather warning comes first. Select a station tile to

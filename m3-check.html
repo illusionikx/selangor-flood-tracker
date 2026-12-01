@@ -1437,20 +1437,13 @@ async function desktop() {
     is(!!themeBtn.querySelector('.i-' + root.dataset.theme + '_mode'), true,
        'while the glyph still names the shade that word resolved to');
 
-    /* --- the diagnostics popover, against the header it is really anchored to ---
-       `#netstats` is a child of `<header>`, and `header` is its own nearest positioned ancestor.
-       `header` already carries `left: var(--rail-w)`, so `#netstats`'s own `left` has to be a
-       constant offset from HEADER, never from the rail again — adding `--rail-w` a second time
-       here is exactly the fault this reads against a real header box rather than against a
-       literal, at both rail widths, so a reintroduced `--rail-w` term fails here immediately. */
-    /* **Against the RAIL's own right edge, never a literal and never `header` any more.** This box
-       was absolute inside `<header>`, which already carried `left: var(--rail-w)`, so adding the
-       rail term here counted it twice. `header` is a 40px pill inside the map card now, so the
-       popover left that element and states the rail term itself. The mark that opens it lives in
-       the rail, so the rail is what it stands beside. */
-    const netstatsGap = () =>
-      Math.round(r(d.getElementById('netstats')).left - r(railEl).right);
-    is(netstatsGap(), 8, 'the diagnostics popover sits 8px past the rail, rail shut');
+    /* --- the logo is a link to the map, and the diagnostics popover is gone (2026-12-01) --- */
+    const home = d.querySelector('#brand .home');
+    is(home?.tagName, 'A', 'the logo is a link');
+    is(home?.getAttribute('href'), './', 'and it names the map, against <base href>');
+    is(!!home?.querySelector('.mark') && !!home?.querySelector('.word'), true,
+       'the link holds the mark and the word');
+    is(d.getElementById('netstats'), null, 'the diagnostics popover is deleted');
 
     /* --- the rail expands and collapses ---
        `NavigationRail/navigation-rail.css`: 220px open against 80px shut, `padding-inline: 20px`,
@@ -1490,7 +1483,6 @@ async function desktop() {
     is(r(fabEl).width > 56, true, 'and lets it grow along the rail');
     is(r(fabEl.querySelector('.fablab')).width > 0, true, 'the label arrives with the width');
     is(cs(fabEl).paddingLeft, '16px', 'M3 extended FAB padding-inline 16px');
-    is(netstatsGap(), 8, 'and holds the same 8px past the rail when the rail opens');
     toggle.click();
     await settled();
     is(d.body.classList.contains('railopen'), false, 'and the second press shuts it again');

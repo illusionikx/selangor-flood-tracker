@@ -600,7 +600,7 @@ order that file holds them. A trap names itself here, and the file states the ev
 - Nothing can close the card except the reader
 - The alert list is a tenant of `#side`, under the key `@alerts`.
 - `#alertBtn`'s `aria-expanded` is synced from `openSide()`/`closeSide()` in ...
-- `#netstats` is a sibling of the `<h1>`, not a child of the mark that opens it.
+- The logo is a link inside `#brand`, and a move of `#brand` blurs it.
 - You cannot focus something you are still animating into view.
 - `focusOn()` centres on the strip of map that is actually visible.
 - Stations within `SITE_M` (50 m) are one place.

@@ -1,6 +1,6 @@
-// Polling the proxy, and the diagnostics popover that reports honestly on what came back.
+// Polling the proxy, and the feed facts that Settings, Readings reports.
 
-import { FEED, POLL_MS, FEED_LATE_MS, SOURCES, KINDS } from './config.js';
+import { FEED, FEED_LATE_MS, SOURCES, KINDS } from './config.js';
 import { state, PREFS } from './state.js';
 import { el, ago } from './util.js';
 import { render } from './render.js';
@@ -9,26 +9,12 @@ import { alertToast } from './toast.js';
 import { ticker } from './ticker.js';
 import { askJson } from './ask.js';
 
-/* One question, answered by a word in a popover — is what I am looking at current? Every extra
-   clause was answering a question nobody had asked yet ("upstream down — showing cache" is two
-   facts and a dash). It was a pill with the word written in it until the bar ran out of room for
-   both a ticker and six controls, and then a coloured dot on the mark's corner until the rail took
-   the mark's own bar space. The word and the diagnostics are one hover away on the glyph now, and
-   nothing paints a colour any more. The ones that were only ever useful to me while building it
-   (HTTP status, detail-call tally, fetch milliseconds, offline percentage) are gone too.
+/* The feed status was a pill, then a coloured dot on the mark, then a popover on the mark. The
+   popover left on 2026-12-01, when the logo became a link to the map. Settings, Readings holds the
+   facts now. */
+let last;   // the last good payload, which Settings, Readings describes
 
-   Still measured, not assumed: 'live' needs a 200, a live upstream, and readings stamped within the
-   last 2h (JPS publishes hourly). */
-let last;   // the payload the popover is currently describing, so the ages can tick between polls
-/* The failure that goes with `last`, if any. The 30-second re-render below hands both back, so a
-   refresh keeps the state it is refreshing and only the ages move. Without this the interval
-   re-rendered a failed poll as a healthy one, and a reader watching a real outage saw the status
-   read live again with no successful poll behind it. */
-let lastErr;
-
-/* The four facts behind the diagnostics popover. Exported because the Developer section in the About dialog
-   shows the same numbers, and two copies of this list would drift the first time one of them gained
-   a row. */
+/* The four feed facts at the head of Settings, Readings. */
 export const feedRows = j => [
   ['readings', j.sourceUpdated ? ago(j.sourceUpdated) : 'unknown'],
   ['last checked', ago(j.fetched)],
@@ -36,7 +22,7 @@ export const feedRows = j => [
   ['from', j.cacheAge ? `cache, ${j.cacheAge}s old` : 'JPS'],
 ];
 
-/* What the popover's status line has no room for. The scraped counters are the alarm for a scraper that broke —
+/* The scraped counters are the alarm for a scraper that broke —
    `parsed: 0` means a table moved upstream, not that the rivers went quiet — and until now they
    were in the payload and on no screen. */
 export const sourceRows = j => [
@@ -105,55 +91,18 @@ export const bySourceRows = j => Object.keys(SRC_SHORT).map(k => {
   return [SRC_SHORT[k], `${t.on}/${t.n}`, t.rec, clock(t.newest)];
 }).filter(([, n]) => !n.endsWith('/0'));
 
-/** The payload the popover is currently describing, so the About dialog reports the same poll. */
+/** The last good payload, so Settings, Readings reports the same poll as the map. */
 export const lastPayload = () => last;
 
-/* Two messages, not a taxonomy of faults. Whatever broke, the reader's next move is the same:
-   read the age on screen and decide whether to trust it. So the message says which of the two
-   things a reader can act on has happened, and the age rows below it carry the rest.
-   None of our own words for the plumbing: no status code, no exception text, no `proxy`. The raw
-   `e.message` used to land here, and it reads `Unexpected token '<'` or `Failed to fetch`
-   depending on the browser. */
-const netMessage = () => navigator.onLine ? 'Could not reach the server.' : 'No connection.';
-
+/* **The diagnostics popover is gone since 2026-12-01.** The logo that opened it is a link to the
+   map now. Settings, Readings draws the same facts from `feedRows()` and `sourceRows()`. A failed
+   poll leaves the last good payload on the map, so `last` keeps it and the readings stay true. */
 function network(j, err) {
-  /* Keep describing what is on screen. A failed poll leaves the last good payload drawn on the
-     map, so the age of those readings is exactly what a reader needs at that moment. Clearing this
-     dropped the age rows precisely when they mattered, and left the popover with a problem and no
-     way to judge it. */
   if (!err) last = j;
-  lastErr = err;
-  const stale = j && j.sourceUpdated && (Date.now() - new Date(j.sourceUpdated)) / 3.6e6 > 2;
-  // Test mode outranks every real state: whatever the feed is doing, the map is not showing it.
-  const text = state.test          ? 'test mode'
-    : err                          ? 'offline'
-    : j.upstreamOk === false       ? 'cached'
-    : stale                        ? 'stale'
-                                   : 'live';
-  /* The problem line and the age rows are not alternatives. On a failure the reader wants both:
-     what went wrong, and how old the map under it is. `last` survives a failure now, so the age
-     rows still have a payload to describe. */
-  const rows = [
-    ['status', text],
-    ...(err ? [['problem', netMessage()]] : []),
-    ...(last ? feedRows(last) : []),
-  ];
-
-  el('netstats').innerHTML =
-    rows.map(([k, v]) => `<tr><td class="muted">${k}</td><td>${v}</td></tr>`).join('')
-    // The one thing the popover can't show but everyone asks: it updates by itself, on a timer.
-    + `<tr class="note"><td colspan="2" class="muted">Refreshes itself every ${
-         POLL_MS / 60000} minutes. Nothing to reload.</td></tr>`;
 }
 
-/* The page updates itself every POLL_MS, but between polls the popover said "last checked 4 minutes
-   ago" for four minutes without moving — which reads as a page that has stopped, not one that is
-   waiting. Re-rendering the same payload every 30s costs nothing and makes the clock visibly run.
-   `stale` also flips on its own this way, without needing a poll to notice the readings aged out.
-   The replay passes `lastErr` back in too, so a poll that failed keeps reading failed — the
-   status word and the problem row hold their state, and only the ages underneath keep ticking. */
+/* A feed can go late between two polls, so the notice check runs on its own clock. */
 setInterval(() => {
-  if (last) network(last, lastErr);
   if (late()) { alerts(); ticker(); }
 }, 30000);
 
